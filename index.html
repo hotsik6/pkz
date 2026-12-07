@@ -1,0 +1,3434 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Рослини проти Зомбі: PvZ 1 Versus Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #182911;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    }
+    .hidden {
+      display: none !important;
+    }
+    canvas {
+      position: relative;
+      z-index: 1;
+      display: block;
+    }
+    #startModal, #helpModal, #gameOverModal {
+      position: fixed;
+      inset: 0;
+      z-index: 50 !important;
+    }
+    .pvz-title {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      text-shadow: 0 4px 0 #1f3312, 0 7px 14px rgba(0,0,0,0.7);
+    }
+    .wood-panel {
+      background: linear-gradient(180deg, #8f5c2c 0%, #6b411b 52%, #4f2e10 100%);
+      border: 3px solid #361c07;
+      box-shadow: inset 0 2px 3px rgba(255,220,170,0.35), 0 8px 22px rgba(0,0,0,0.65);
+    }
+    .stone-panel {
+      background: linear-gradient(180deg, #545b69 0%, #3a404c 55%, #242830 100%);
+      border: 3px solid #15181d;
+      box-shadow: inset 0 2px 3px rgba(205,220,240,0.25), 0 8px 22px rgba(0,0,0,0.65);
+    }
+    .pvz-btn {
+      background: linear-gradient(180deg, #82de38 0%, #52ab17 65%, #3a820c 100%);
+      border: 3px solid #224d06;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 5px 0 #1b3d05, 0 8px 16px rgba(0,0,0,0.45);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .pvz-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .pvz-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 2px 0 #1b3d05;
+    }
+    .pvz-btn-purple {
+      background: linear-gradient(180deg, #9d6eeb 0%, #6e3ec4 65%, #4e2796 100%);
+      border: 3px solid #2c125c;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 5px 0 #210b47, 0 8px 16px rgba(0,0,0,0.45);
+    }
+    .pvz-btn-purple:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .seed-card {
+      position: relative;
+      border-radius: 8px;
+      transition: transform 0.08s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .seed-card:hover:not(.disabled) {
+      transform: translateY(-2px) scale(1.03);
+    }
+    .seed-card.selected {
+      box-shadow: 0 0 0 3px #ffe600, 0 0 14px #ffe600;
+      transform: translateY(-3px) scale(1.05);
+      z-index: 10;
+    }
+    .seed-card.selected-zombie {
+      box-shadow: 0 0 0 3px #d977ff, 0 0 14px #c04aff;
+      transform: translateY(-3px) scale(1.05);
+      z-index: 10;
+    }
+    .seed-card.disabled {
+      filter: brightness(0.58) saturate(0.55);
+      cursor: not-allowed;
+    }
+    ::-webkit-scrollbar { display: none; }
+    /* === MOBILE LANDSCAPE & TOUCH SUPPORT === */
+    html, body {
+      height: 100dvh !important;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+    #gameCanvas {
+      touch-action: none;
+    }
+    #rotateOverlay {
+      display: none;
+    }
+    @media screen and (max-width: 920px) and (orientation: portrait) {
+      #rotateOverlay {
+        display: flex !important;
+      }
+    }
+    @media (pointer: coarse) {
+      #p2ControlStrip {
+        display: none !important;
+      }
+    }
+    @media screen and (max-height: 500px) {
+      #topHud {
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+        overflow-x: auto;
+      }
+      #topHud .wood-panel, #topHud .stone-panel {
+        padding: 2px 6px !important;
+      }
+      .seed-card {
+        width: 38px !important;
+        height: 44px !important;
+      }
+      #shovelBtn {
+        width: 36px !important;
+        height: 44px !important;
+      }
+      #startModal > div {
+        padding: 12px 16px !important;
+        max-height: 94dvh;
+        overflow-y: auto;
+      }
+    }
+    @keyframes phoneTilt {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+    .phone-tilt-icon {
+      display: inline-block;
+      animation: phoneTilt 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between w-screen h-screen overflow-hidden select-none">
+<!-- MOBILE PORTRAIT ROTATE SCREEN -->
+  <div id="rotateOverlay" class="fixed inset-0 z-[9999] bg-[#14240d]/95 backdrop-blur-md flex-col items-center justify-center text-center p-6 text-amber-100">
+    <div class="text-6xl mb-4 phone-tilt-icon">📱</div>
+    <h2 class="text-2xl font-black text-lime-400 mb-2">Поверніть телефон горизонтально</h2>
+    <p class="text-sm text-amber-200/90 max-w-xs">
+      Увімкніть автоповорот екрана та переверніть смартфон набік, щоб грати на полі 5×9.
+    </p>
+  </div>
+  <!-- TOP HUD BAR -->
+  <header id="topHud" class="w-full px-2 py-1.5 flex items-center justify-between gap-2 z-20 shrink-0" style="background: linear-gradient(180deg, #24170c 0%, #170f08 100%); border-bottom: 3px solid #3f2814;">
+    
+    <!-- PLAYER 1 (PLANTS) WOODEN TRAY -->
+    <div id="plantsTray" class="wood-panel rounded-xl px-2 py-1 flex items-center gap-1.5 shrink-0">
+      <div class="flex flex-col items-center justify-center bg-[#f4e4b8] border-2 border-[#5c3a18] rounded-lg px-2 py-0.5 min-w-[56px] shadow-inner">
+        <div class="text-lg leading-none drop-shadow">☀️</div>
+        <div id="sunCounter" class="text-sm md:text-base font-black text-[#3b2209] leading-tight">150</div>
+      </div>
+
+      <div id="plantCards" class="flex items-center gap-1"></div>
+
+      <button id="shovelBtn" title="Лопата — викопати рослину" class="ml-0.5 w-10 h-12 md:w-11 md:h-14 rounded-lg bg-[#4a2e16] border-2 border-[#2b190a] flex flex-col items-center justify-center hover:brightness-110 transition cursor-pointer">
+        <span class="text-lg md:text-xl leading-none">🪓</span>
+        <span class="text-[9px] font-extrabold text-amber-200 uppercase tracking-tight">Лопата</span>
+      </button>
+    </div>
+
+    <!-- CENTER MATCH INFO & CONTROLS -->
+    <div class="flex flex-col items-center justify-center px-2.5 py-0.5 rounded-xl bg-black/55 border border-amber-900/70 min-w-[138px]">
+      <div class="flex items-center gap-1.5">
+        <span id="modeBadge" class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-700/85 text-emerald-100">2 Гравці</span>
+        <span id="targetsBadge" class="text-[11px] font-black px-1.5 py-0.5 rounded bg-red-900/90 text-amber-200 border border-red-600/60">🎯 Мішені: 3/3</span>
+      </div>
+      <div class="text-xs sm:text-sm font-black text-amber-300 tracking-wide mt-0.5">
+        Час бою: <span id="stopwatchDisplay" class="text-white">00:00</span>
+      </div>
+      <div class="flex items-center gap-1.5 mt-0.5">
+        <button id="soundToggleBtn" title="Звук" class="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-xs text-amber-100 border border-stone-600">🔊</button>
+        <button id="helpBtn" title="Керування та підказки" class="px-2 py-0.5 rounded bg-amber-800 hover:bg-amber-700 text-[11px] font-bold text-amber-100 border border-amber-600">?</button>
+        <button id="menuBtn" title="Головне меню" class="px-2 py-0.5 rounded bg-red-900/90 hover:bg-red-800 text-[11px] font-bold text-red-100 border border-red-700">Меню</button>
+      </div>
+    </div>
+
+    <!-- PLAYER 2 (ZOMBIES) STONE TRAY -->
+    <div id="zombiesTray" class="stone-panel rounded-xl px-2 py-1 flex items-center gap-1.5 shrink-0">
+      <div id="zombieCards" class="flex items-center gap-1"></div>
+
+      <div class="flex flex-col items-center justify-center bg-[#d9c9e8] border-2 border-[#2a1d38] rounded-lg px-2 py-0.5 min-w-[56px] shadow-inner">
+        <div class="text-lg leading-none drop-shadow">🧠</div>
+        <div id="brainCounter" class="text-sm md:text-base font-black text-[#2a133d] leading-tight">150</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN GAME CANVAS WRAPPER -->
+  <main id="canvasContainer" class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden bg-[#1b2e13]">
+    <canvas id="gameCanvas" class="block w-full h-full cursor-pointer"></canvas>
+
+    <!-- FLOATING BOTTOM KEYBOARD HINT STRIP FOR P2 -->
+    <div id="p2ControlStrip" class="pointer-events-none absolute bottom-2 right-3 bg-black/70 backdrop-blur-sm border border-purple-500/40 text-purple-100 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-3 shadow-lg">
+      <span>🧟 Гравець 2 (Зомбі):</span>
+      <span><kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">↑</kbd> <kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">↓</kbd> Ряд</span>
+      <span><kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">1</kbd>–<kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">7</kbd> Викликати</span>
+      <span><kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">B</kbd> / Клік — Зібрати мізки</span>
+    </div>
+
+    <!-- MAIN MENU OVERLAY -->
+    <div id="startModal" class="flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 overflow-y-auto">
+      <div class="wood-panel max-w-3xl w-full rounded-3xl p-4 sm:p-6 text-center relative my-auto">
+        <div class="inline-block px-3.5 py-0.5 rounded-full bg-amber-950/85 border border-amber-600/50 text-amber-300 text-[11px] font-extrabold uppercase tracking-widest mb-1.5">
+          Класичний режим Versus без таймера
+        </div>
+        <h1 class="pvz-title text-3xl sm:text-5xl font-black text-[#8ef53b] tracking-wide mb-1">
+          РОСЛИНИ <span class="text-amber-300">ПРОТИ</span> <span class="text-purple-400">ЗОМБІ</span>
+        </h1>
+        <p class="text-amber-100/90 font-bold text-xs sm:text-sm mb-4">
+          PvZ 1 Versus Edition — Знищ 3 Зомбі-мішені або прорвися до дверей будинку!
+        </p>
+
+        <!-- Mode Selector Tabs -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+          <button id="select2PBtn" class="mode-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-lime-600 text-white shadow cursor-pointer border-2 border-lime-400">
+            👥 2 Гравці (На одному екрані)
+          </button>
+          <button id="selectOnlineBtn" class="mode-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-black/45 text-amber-100 hover:bg-black/65 cursor-pointer border-2 border-amber-800">
+            🌐 Онлайн-кімната (З другом)
+          </button>
+          <button id="select1PBtn" class="mode-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-black/45 text-amber-100 hover:bg-black/65 cursor-pointer border-2 border-amber-800">
+            🤖 1 Гравець (Проти ШІ)
+          </button>
+        </div>
+
+        <!-- Win Condition Toggle (No Timer!) -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4 bg-black/35 p-2 rounded-2xl border border-amber-800/80">
+          <span class="text-xs font-extrabold text-amber-200 px-1">Правила битви (Без таймера):</span>
+          <button id="ruleTargetsBtn" class="px-3 py-1 rounded-lg font-extrabold text-xs bg-amber-600 text-white shadow cursor-pointer">
+            🎯 Класичний PvZ 1 (3 Мішені)
+          </button>
+          <button id="ruleEndlessBtn" class="px-3 py-1 rounded-lg font-extrabold text-xs text-amber-200 hover:bg-amber-900/50 cursor-pointer">
+            ♾️ Нескінченна битва (До прориву)
+          </button>
+        </div>
+
+        <!-- ONLINE MULTIPLAYER LOBBY PANEL -->
+        <div id="onlineLobbyBox" class="hidden bg-[#1e192b]/95 border-2 border-purple-500/60 rounded-2xl p-4 mb-4 text-left">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-purple-700/50 pb-2">
+            <div class="font-black text-purple-300 text-sm sm:text-base">🌐 Швидка онлайн-кімната (WebRTC / PeerJS)</div>
+            <span id="netStatusBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-900/80 text-amber-200">Очікування підключення...</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Create Room -->
+            <div class="bg-black/40 p-3 rounded-xl border border-purple-800/70">
+              <div class="text-xs font-black text-lime-300 uppercase mb-1.5">1. Створити кімнату</div>
+              <div class="flex items-center gap-2 mb-2 text-xs font-bold text-purple-100">
+                <span>Ваша сторона:</span>
+                <button id="hostSidePlantsBtn" class="px-2.5 py-1 rounded-lg bg-lime-600 text-white font-extrabold cursor-pointer">🌻 Рослини</button>
+                <button id="hostSideZombiesBtn" class="px-2.5 py-1 rounded-lg bg-stone-700 text-purple-200 font-extrabold cursor-pointer">🧟 Зомбі</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="createRoomBtn" class="pvz-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black text-white cursor-pointer">
+                  Створити код
+                </button>
+                <div id="roomCodeDisplay" class="hidden font-mono text-base sm:text-lg font-black text-amber-300 bg-black/70 px-3 py-1 rounded-lg border border-amber-500/60 tracking-widest">
+                  ----
+                </div>
+                <button id="copyLinkBtn" class="hidden px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-black text-white cursor-pointer" title="Скопіювати посилання для друга">
+                  📋 Посилання
+                </button>
+              </div>
+              <div id="copyFeedback" class="text-[11px] text-emerald-300 font-bold mt-1 h-4"></div>
+            </div>
+
+            <!-- Join Room -->
+            <div class="bg-black/40 p-3 rounded-xl border border-purple-800/70">
+              <div class="text-xs font-black text-purple-300 uppercase mb-1.5">2. Приєднатися до друга</div>
+              <p class="text-[11px] text-purple-200/80 mb-2">Введіть 4 цифри коду кімнати друга або відкрийте його посилання:</p>
+              <div class="flex items-center gap-2">
+                <input id="joinCodeInput" type="text" maxlength="8" placeholder="Напр. 4821" class="w-32 px-3 py-1.5 rounded-xl bg-stone-900 border-2 border-purple-500/60 text-white font-mono font-black text-base uppercase focus:outline-none focus:border-amber-400" />
+                <button id="joinRoomBtn" class="pvz-btn-purple px-4 py-1.5 rounded-xl text-xs sm:text-sm font-black text-white cursor-pointer">
+                  Увійти ➡️
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Columns: Controls Guide (Visible in Local 2P / 1P) -->
+        <div id="localControlsBox" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-left mb-4">
+          <div class="bg-[#3d2510]/90 border-2 border-[#6e4722] rounded-2xl p-3">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-xl">🌻</span>
+              <h2 class="text-base font-black text-lime-300">Гравець 1: РОСЛИНИ (Миша)</h2>
+            </div>
+            <ul class="text-xs text-amber-100 space-y-1 font-semibold">
+              <li>• Садіть рослини на газон та збирайте <b>Сонця ☀️</b> мишкою.</li>
+              <li>• Використовуйте <b>Лопату 🪓</b>, щоб викопати зайву рослину.</li>
+              <li>• <b>Перемога:</b> Знищити всі <b>3 Зомбі-мішені 🎯</b> справа!</li>
+            </ul>
+          </div>
+
+          <div class="bg-[#281f33]/95 border-2 border-[#644687] rounded-2xl p-3">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-xl">🧟</span>
+              <h2 class="text-base font-black text-purple-300">Гравець 2: ЗОМБІ (Клавіатура)</h2>
+            </div>
+            <ul class="text-xs text-purple-100 space-y-1 font-semibold">
+              <li>• <b>Стрілки ↑ / ↓</b> (або W/S) обирають лінію, <b>1–7</b> випускають зомбі.</li>
+              <li>• Клавіша <b>B</b> (або клік) збирає <b>Мізки 🧠</b>. Захищайте мішені!</li>
+              <li>• <b>Перемога:</b> Прорватися до дверей будинку зліва!</li>
+            </ul>
+          </div>
+        </div>
+
+        <button id="startGameBtn" class="pvz-btn px-10 py-3 rounded-2xl text-xl sm:text-2xl font-black text-white tracking-wider uppercase cursor-pointer">
+          ⚔️ ПОЧАТИ БИТВУ!
+        </button>
+      </div>
+    </div>
+
+    <!-- HELP / ALMANAC MODAL -->
+    <div id="helpModal" class="hidden flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div class="wood-panel max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-3xl p-5 text-amber-100">
+        <div class="flex items-center justify-between border-b border-amber-700/60 pb-3 mb-4">
+          <h2 class="text-2xl font-black text-amber-300">📖 Альманах: Рослини та Зомбі</h2>
+          <button id="closeHelpBtn" class="px-3 py-1 rounded-xl bg-red-700 hover:bg-red-600 font-black text-white cursor-pointer">✕ Закрити</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div>
+            <h3 class="text-lg font-black text-lime-300 mb-2">🌿 Рослини</h3>
+            <div id="almanacPlants" class="space-y-2"></div>
+          </div>
+          <div>
+            <h3 class="text-lg font-black text-purple-300 mb-2">🧟 Зомбі (Клавіші 1–7)</h3>
+            <div id="almanacZombies" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="gameOverModal" class="hidden flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div class="wood-panel max-w-lg w-full rounded-3xl p-6 text-center">
+        <div id="winnerIcon" class="text-6xl mb-2">🏆</div>
+        <h2 id="winnerTitle" class="pvz-title text-3xl sm:text-4xl font-black text-lime-400 mb-2">
+          РОСЛИНИ ПЕРЕМОГЛИ!
+        </h2>
+        <p id="winnerSubtitle" class="text-amber-100 font-bold text-base mb-5">
+          Усі 3 Зомбі-мішені знищено!
+        </p>
+        <div id="matchStats" class="bg-black/40 rounded-2xl p-3.5 mb-5 grid grid-cols-2 gap-2 text-xs sm:text-sm font-bold text-amber-200 border border-amber-800/70"></div>
+        <div class="flex items-center justify-center gap-3">
+          <button id="playAgainBtn" class="pvz-btn px-7 py-3 rounded-2xl text-lg font-black text-white uppercase cursor-pointer">
+            🔄 Реванш
+          </button>
+          <button id="backToMenuBtn" class="pvz-btn-purple px-5 py-3 rounded-2xl text-lg font-black text-white uppercase cursor-pointer">
+            Меню
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Поліфіл для стабільного малювання заокруглених форм
+    if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        this.beginPath();
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+      };
+    }
+
+    // =========================================================================
+    // 1. СИНТЕЗАТОР ЗВУКІВ (WEB AUDIO API)
+    // =========================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, endFreq, duration, type = 'sine', vol = 0.14, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      shoot() { this.playTone(460, 210, 0.09, 'triangle', 0.11); }
+      splat(isMetal = false, isIce = false) {
+        if (isMetal) {
+          this.playTone(880, 520, 0.08, 'square', 0.12);
+          this.playTone(1320, 900, 0.06, 'sine', 0.08, 0.02);
+        } else if (isIce) {
+          this.playTone(720, 1150, 0.11, 'sine', 0.12);
+        } else {
+          this.playTone(230, 95, 0.08, 'sine', 0.13);
+        }
+      }
+      plant() {
+        this.playTone(160, 290, 0.11, 'sine', 0.18);
+        this.playTone(240, 360, 0.09, 'triangle', 0.12, 0.04);
+      }
+      spawnZombie() {
+        this.playTone(125, 82, 0.25, 'sawtooth', 0.11);
+        this.playTone(95, 70, 0.22, 'triangle', 0.12, 0.06);
+      }
+      collectSun() {
+        this.playTone(580, 880, 0.12, 'sine', 0.15);
+        this.playTone(880, 1180, 0.14, 'sine', 0.13, 0.06);
+      }
+      collectBrain() {
+        this.playTone(340, 520, 0.12, 'triangle', 0.15);
+        this.playTone(520, 680, 0.14, 'sine', 0.13, 0.06);
+      }
+      chomp() { this.playTone(180, 75, 0.14, 'sawtooth', 0.16); }
+      mower() { this.playTone(95, 195, 0.65, 'sawtooth', 0.18); }
+
+      explosion() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const duration = 0.55;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(650, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(70, this.ctx.currentTime + duration);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.45, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+      }
+
+      winPlants() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, n * 1.02, 0.24, 'triangle', 0.18, i * 0.12));
+      }
+
+      winZombies() {
+        const notes = [311.13, 293.66, 261.63, 196.0];
+        notes.forEach((n, i) => this.playTone(n, n * 0.96, 0.32, 'sawtooth', 0.15, i * 0.16));
+      }
+
+      trigger(name) {
+        if (name === 'shoot') this.shoot();
+        else if (name === 'splat') this.splat(false, false);
+        else if (name === 'splatMetal') this.splat(true, false);
+        else if (name === 'splatIce') this.splat(false, true);
+        else if (name === 'plant') this.plant();
+        else if (name === 'spawnZombie') this.spawnZombie();
+        else if (name === 'collectSun') this.collectSun();
+        else if (name === 'collectBrain') this.collectBrain();
+        else if (name === 'chomp') this.chomp();
+        else if (name === 'explosion') this.explosion();
+        else if (name === 'mower') this.mower();
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // =========================================================================
+    // 2. КОНФІГУРАЦІЯ РОСЛИН І ЗОМБІ (PVZ 1 ROSTER)
+    // =========================================================================
+    const PLANT_TYPES = [
+      { id: 'sunflower', name: 'Соняшник', cost: 50, cooldown: 5.0, hp: 300, icon: '🌻', desc: 'Дає +25 Сонця кожні 9 секунд.' },
+      { id: 'peashooter', name: 'Горохостріл', cost: 100, cooldown: 5.0, hp: 300, icon: '🌱', desc: 'Стріляє горохом у зомбі на своїй лінії.' },
+      { id: 'wallnut', name: 'Горіх-стіна', cost: 50, cooldown: 14.0, hp: 3200, icon: '🥔', desc: 'Міцний бар’єр із 3 стадіями пошкодження.' },
+      { id: 'potatomine', name: 'Картопляна міна', cost: 25, cooldown: 14.0, hp: 300, icon: '💣', desc: 'Активується через 6 сек і підриває зомбі при контакті.' },
+      { id: 'snowpea', name: 'Крижаний горох', cost: 175, cooldown: 6.5, hp: 300, icon: '❄️', desc: 'Стріляє крижаним горохом, що сповільнює зомбі на 50%.' },
+      { id: 'cherrybomb', name: 'Вишнева бомба', cost: 150, cooldown: 22.0, hp: 9999, icon: '🍒', desc: 'Миттєво вибухає у зоні 3x3 клітинки!' },
+      { id: 'repeater', name: 'Скоростріл', cost: 200, cooldown: 6.5, hp: 300, icon: '🌿', desc: 'Випускає по дві горошини за один залп!' },
+      { id: 'chomper', name: 'Зубастик', cost: 150, cooldown: 7.0, hp: 350, icon: '🌺', desc: 'Ковтає зомбі цілком перед собою, пережовує 14 сек.' }
+    ];
+
+    const ZOMBIE_TYPES = [
+      { id: 'gravestone', key: '1', name: 'Надгробок', cost: 50, cooldown: 6.0, hp: 750, armor: 0, speed: 0, icon: '🪦', isGrave: true, desc: '[Клавіша 1] Ставиться справа. Генерує +25 Мізків і прикриває мішені!' },
+      { id: 'basic', key: '2', name: 'Звичайний зомбі', cost: 50, cooldown: 3.0, hp: 200, armor: 0, speed: 22, icon: '🧟', desc: '[Клавіша 2] Класичний зомбі у костюмі.' },
+      { id: 'conehead', key: '3', name: 'Зомбі з конусом', cost: 100, cooldown: 4.5, hp: 200, armor: 370, armorType: 'cone', speed: 22, icon: '🚧', desc: '[Клавіша 3] Дорожній конус дає у 2.8 рази більше міцності.' },
+      { id: 'newspaper', key: '4', name: 'Зомбі з газетою', cost: 100, cooldown: 5.5, hp: 200, armor: 160, armorType: 'newspaper', speed: 21, icon: '📰', desc: '[Клавіша 4] Коли газету знищено — впадає в лють і біжить у 2 рази швидше!' },
+      { id: 'polevaulter', key: '5', name: 'Зомбі з жердиною', cost: 150, cooldown: 7.0, hp: 340, armor: 0, speed: 44, icon: '🏃', desc: '[Клавіша 5] Швидко біжить і перестрибує першу рослину!' },
+      { id: 'buckethead', key: '6', name: 'Зомбі з відром', cost: 175, cooldown: 6.5, hp: 200, armor: 1100, armorType: 'bucket', speed: 21, icon: '🪣', desc: '[Клавіша 6] Залізне відро поглинає величезну кількість шкоди.' },
+      { id: 'gargantuar', key: '7', name: 'Гаргантюа', cost: 350, cooldown: 16.0, hp: 1800, armor: 0, speed: 16, icon: '👹', desc: '[Клавіша 7] Бос-гігант! Трощить рослини одним ударом і кидає Чортеня!' }
+    ];
+
+    // =========================================================================
+    // 3. СТАН ГРИ ТА РОЗМІТКА ПОЛЯ (5x9)
+    // =========================================================================
+    const ROWS = 5;
+    const COLS = 9;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      running: false,
+      paused: false,
+      mode: '2P', // '2P', 'ONLINE', '1P'
+      winRule: 'targets', // 'targets' (3 мішені PvZ 1) або 'endless' (до прориву)
+      elapsedTime: 0,
+      sun: 150,
+      brains: 150,
+      selectedPlant: null,
+      selectedZombie: null,
+      p2TargetRow: 2,
+      plantCooldowns: {},
+      zombieCooldowns: {},
+      // Попередня ініціалізація сітки, щоб ніколи не було помилок при рендері
+      grid: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      zombies: [],
+      projectiles: [],
+      pickups: [],
+      mowers: [],
+      particles: [],
+      floatingTexts: [],
+      droppedHats: [],
+      skySunTimer: 4.0,
+      skyBrainTimer: 4.0,
+      aiSpawnTimer: 5.0,
+      mouse: { x: 0, y: 0, col: -1, row: -1, inside: false },
+      stats: {
+        plantsPlanted: 0,
+        zombiesSpawned: 0,
+        zombiesKilled: 0,
+        plantsEaten: 0
+      },
+      layout: {
+        width: 800,
+        height: 500,
+        houseW: 110,
+        streetW: 110,
+        gridX: 110,
+        gridY: 20,
+        cellW: 64,
+        cellH: 90
+      }
+    };
+
+    // =========================================================================
+    // 4. ОНЛАЙН-МУЛЬТИПЛЕЄР (PEERJS — КІМНАТИ ЗА 4-ЗНАЧНИМ КОДОМ)
+    // =========================================================================
+    const net = {
+      peer: null,
+      conn: null,
+      isHost: false,
+      connected: false,
+      mySide: 'plants', // 'plants' або 'zombies'
+      roomCode: '',
+      syncTimer: 0,
+      pendingSounds: []
+    };
+
+    function setNetStatus(text, colorClass = 'bg-amber-900/80 text-amber-200') {
+      const badge = document.getElementById('netStatusBadge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = `text-xs font-extrabold px-2.5 py-0.5 rounded-full ${colorClass}`;
+    }
+
+    function createOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        setNetStatus('PeerJS не завантажився (перевірте інтернет)', 'bg-red-900 text-red-100');
+        return;
+      }
+      if (net.peer) {
+        net.peer.destroy();
+      }
+      net.isHost = true;
+      net.connected = false;
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      net.roomCode = code;
+      const peerId = `pvz1-versus-room-${code}`;
+
+      setNetStatus('Створення кімнати...', 'bg-amber-800 text-amber-100');
+      net.peer = new Peer(peerId);
+
+      net.peer.on('open', () => {
+        setNetStatus(`Кімната ${code} відкрита! Чекаємо друга...`, 'bg-sky-900 text-sky-200 animate-pulse');
+        const codeBox = document.getElementById('roomCodeDisplay');
+        const copyBtn = document.getElementById('copyLinkBtn');
+        codeBox.textContent = code;
+        codeBox.classList.remove('hidden');
+        copyBtn.classList.remove('hidden');
+      });
+
+      net.peer.on('connection', conn => {
+        net.conn = conn;
+        setupConnectionHandlers();
+      });
+
+      net.peer.on('error', err => {
+        setNetStatus(`Помилка мережі: ${err.type}`, 'bg-red-900 text-red-100');
+      });
+    }
+
+    function joinOnlineRoom(rawCode) {
+      if (typeof Peer === 'undefined') {
+        setNetStatus('PeerJS не завантажився (перевірте інтернет)', 'bg-red-900 text-red-100');
+        return;
+      }
+      const cleanCode = String(rawCode || '').replace(/[^0-9]/g, '').slice(0, 4);
+      if (cleanCode.length < 4) {
+        setNetStatus('Введіть 4-значний код кімнати!', 'bg-red-900 text-red-100');
+        return;
+      }
+      if (net.peer) {
+        net.peer.destroy();
+      }
+      net.isHost = false;
+      net.connected = false;
+      net.roomCode = cleanCode;
+
+      setNetStatus(`Підключення до кімнати ${cleanCode}...`, 'bg-amber-800 text-amber-100');
+      net.peer = new Peer();
+
+      net.peer.on('open', () => {
+        net.conn = net.peer.connect(`pvz1-versus-room-${cleanCode}`, { reliable: true });
+        setupConnectionHandlers();
+      });
+
+      net.peer.on('error', err => {
+        setNetStatus(`Кімнату ${cleanCode} не знайдено (${err.type})`, 'bg-red-900 text-red-100');
+      });
+    }
+
+    function setupConnectionHandlers() {
+      if (!net.conn) return;
+
+      net.conn.on('open', () => {
+        net.connected = true;
+        if (net.isHost) {
+          setNetStatus(`Друг підключився! Натисніть «ПОЧАТИ БИТВУ»`, 'bg-emerald-700 text-white');
+          net.conn.send({
+            type: 'welcome',
+            hostSide: net.mySide,
+            winRule: state.winRule
+          });
+        } else {
+          setNetStatus(`Підключено до кімнати ${net.roomCode}! Очікуємо старт...`, 'bg-emerald-700 text-white');
+        }
+      });
+
+      net.conn.on('data', msg => {
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'welcome' && !net.isHost) {
+          net.mySide = msg.hostSide === 'plants' ? 'zombies' : 'plants';
+          state.winRule = msg.winRule || 'targets';
+          const sideName = net.mySide === 'plants' ? '🌻 Рослини' : '🧟 Зомбі';
+          setNetStatus(`Ви граєте за: ${sideName}. Чекаємо старт від хоста...`, 'bg-emerald-700 text-white');
+        }
+
+        if (msg.type === 'start' && !net.isHost) {
+          net.mySide = msg.hostSide === 'plants' ? 'zombies' : 'plants';
+          state.winRule = msg.winRule || 'targets';
+          startMatch(true);
+        }
+
+        if (msg.type === 'action' && net.isHost && state.running) {
+          if (msg.action === 'plant') {
+            state.selectedPlant = msg.plantId;
+            tryPlantAt(msg.row, msg.col, true);
+          } else if (msg.action === 'shovel') {
+            state.selectedPlant = 'shovel';
+            tryPlantAt(msg.row, msg.col, true);
+          } else if (msg.action === 'zombie') {
+            trySpawnZombie(msg.zombieId, msg.row, msg.customCol, true);
+          } else if (msg.action === 'collect') {
+            const pk = state.pickups.find(p => p.id === msg.pickupId);
+            if (pk) {
+              collectPickup(pk, true);
+              state.pickups = state.pickups.filter(p => p.id !== msg.pickupId);
+            }
+          } else if (msg.action === 'collectAllBrains') {
+            for (let i = state.pickups.length - 1; i >= 0; i--) {
+              if (state.pickups[i].kind === 'brain') {
+                collectPickup(state.pickups[i], true);
+                state.pickups.splice(i, 1);
+              }
+            }
+          }
+        }
+
+        if (msg.type === 'state' && !net.isHost) {
+          applyNetworkSnapshot(msg.snapshot);
+        }
+
+        if (msg.type === 'gameover' && !net.isHost) {
+          state.stats = msg.stats || state.stats;
+          endMatch(msg.winner, true);
+        }
+      });
+
+      net.conn.on('close', () => {
+        net.connected = false;
+        setNetStatus('Зв’язок розірвано', 'bg-red-900 text-red-100');
+      });
+    }
+
+    function sendNetAction(payload) {
+      if (state.mode === 'ONLINE' && net.connected && net.conn) {
+        net.conn.send({ type: 'action', ...payload });
+      }
+    }
+
+    function queueNetSound(soundName) {
+      if (state.mode === 'ONLINE' && net.isHost && net.connected) {
+        net.pendingSounds.push(soundName);
+      }
+    }
+
+    function buildNetworkSnapshot() {
+      const { gridX, cellW } = state.layout;
+      return {
+        elapsedTime: state.elapsedTime,
+        sun: state.sun,
+        brains: state.brains,
+        plantCooldowns: state.plantCooldowns,
+        zombieCooldowns: state.zombieCooldowns,
+        grid: state.grid.map(row => row.map(p => p ? {
+          type: p.type, row: p.row, col: p.col, hp: p.hp, maxHp: p.maxHp,
+          armedTimer: p.armedTimer, chewTimer: p.chewTimer, fuseTimer: p.fuseTimer, recoil: p.recoil
+        } : null)),
+        zombies: state.zombies.map(z => ({
+          type: z.type, row: z.row,
+          relX: (z.x - gridX) / cellW,
+          hp: z.hp, maxHp: z.maxHp, armor: z.armor, maxArmor: z.maxArmor, armorType: z.armorType,
+          isGrave: z.isGrave, isTarget: z.isTarget, chillTimer: z.chillTimer,
+          enraged: z.enraged, hasPole: z.hasPole, vaultingTimer: z.vaultingTimer,
+          walkPhase: z.walkPhase, hitFlash: z.hitFlash
+        })),
+        projectiles: state.projectiles.map(pr => ({
+          relX: (pr.x - gridX) / cellW,
+          row: pr.row, type: pr.type
+        })),
+        pickups: state.pickups.map(pk => ({
+          id: pk.id, kind: pk.kind,
+          relX: (pk.x - gridX) / cellW,
+          relY: (pk.y - state.layout.gridY) / state.layout.cellH,
+          value: pk.value, pulse: pk.pulse
+        })),
+        mowers: state.mowers.map(m => ({
+          row: m.row,
+          relX: (m.x - gridX) / cellW,
+          active: m.active, used: m.used, wheelAngle: m.wheelAngle
+        })),
+        sounds: net.pendingSounds.splice(0, net.pendingSounds.length)
+      };
+    }
+
+    function applyNetworkSnapshot(snap) {
+      if (!snap) return;
+      const { gridX, gridY, cellW, cellH } = state.layout;
+      state.elapsedTime = snap.elapsedTime;
+      state.sun = snap.sun;
+      state.brains = snap.brains;
+      state.plantCooldowns = snap.plantCooldowns || {};
+      state.zombieCooldowns = snap.zombieCooldowns || {};
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = snap.grid[r][c];
+          if (!cell) {
+            state.grid[r][c] = null;
+          } else {
+            const existing = state.grid[r][c];
+            state.grid[r][c] = {
+              ...cell,
+              blinkTimer: existing ? existing.blinkTimer : 2.0,
+              bobPhase: existing ? existing.bobPhase : (r + c)
+            };
+          }
+        }
+      }
+
+      state.zombies = snap.zombies.map(z => ({
+        ...z,
+        x: gridX + z.relX * cellW
+      }));
+
+      state.projectiles = snap.projectiles.map(pr => ({
+        x: gridX + pr.relX * cellW,
+        row: pr.row,
+        type: pr.type
+      }));
+
+      state.pickups = snap.pickups.map(pk => ({
+        id: pk.id,
+        kind: pk.kind,
+        x: gridX + pk.relX * cellW,
+        y: gridY + pk.relY * cellH,
+        value: pk.value,
+        pulse: pk.pulse
+      }));
+
+      state.mowers = snap.mowers.map(m => ({
+        row: m.row,
+        x: gridX + m.relX * cellW,
+        active: m.active,
+        used: m.used,
+        wheelAngle: m.wheelAngle
+      }));
+
+      if (Array.isArray(snap.sounds)) {
+        snap.sounds.forEach(s => sfx.trigger(s));
+      }
+
+      updateStopwatchAndTargetsHUD();
+      updateCardSelectionUI();
+    }
+
+    // =========================================================================
+    // 5. ПОБУДОВА ІНТЕРФЕЙСУ КАРТОК І АЛЬМАНАХУ
+    // =========================================================================
+    function buildHUD() {
+      const plantContainer = document.getElementById('plantCards');
+      plantContainer.innerHTML = '';
+
+      PLANT_TYPES.forEach(p => {
+        const card = document.createElement('div');
+        card.id = `pcard-${p.id}`;
+        card.className = 'seed-card w-11 h-13 sm:w-12 sm:h-14 md:w-14 md:h-16 bg-[#e5f5d0] border-2 border-[#355e1b] flex flex-col items-center justify-between p-0.5 select-none';
+        card.title = `${p.name} (${p.cost} ☀️) — ${p.desc}`;
+        card.innerHTML = `
+          <div class="text-[9px] font-black text-emerald-950 truncate w-full text-center leading-none pt-0.5">${p.name.split(' ')[0]}</div>
+          <div class="text-lg sm:text-xl md:text-2xl leading-none my-auto">${p.icon}</div>
+          <div class="w-full bg-[#cbe3ac] text-[#281808] text-[10px] sm:text-xs font-black text-center rounded-b leading-tight">${p.cost}</div>
+          <div id="pcd-${p.id}" class="absolute inset-x-0 top-0 bg-black/60 pointer-events-none" style="height: 0%"></div>
+        `;
+        card.addEventListener('click', () => {
+          sfx.init();
+          if (!state.running || state.paused) return;
+          if (state.mode === 'ONLINE' && net.mySide !== 'plants') return;
+          if ((state.plantCooldowns[p.id] || 0) > 0 || state.sun < p.cost) return;
+          state.selectedZombie = null;
+          state.selectedPlant = (state.selectedPlant === p.id) ? null : p.id;
+          updateCardSelectionUI();
+        });
+        plantContainer.appendChild(card);
+      });
+
+      const zombieContainer = document.getElementById('zombieCards');
+      zombieContainer.innerHTML = '';
+
+      ZOMBIE_TYPES.forEach(z => {
+        const card = document.createElement('div');
+        card.id = `zcard-${z.id}`;
+        card.className = 'seed-card w-11 h-13 sm:w-12 sm:h-14 md:w-14 md:h-16 bg-[#e2d4f0] border-2 border-[#3a2252] flex flex-col items-center justify-between p-0.5 select-none';
+        card.title = `${z.name} (${z.cost} 🧠) — ${z.desc}`;
+        card.innerHTML = `
+          <div class="w-full flex items-center justify-between px-0.5 leading-none pt-0.5">
+            <span class="bg-purple-900 text-purple-100 text-[9px] font-black px-1 rounded">${z.key}</span>
+            <span class="text-[8px] font-black text-purple-950 truncate">${z.name.replace('Зомбі ', '')}</span>
+          </div>
+          <div class="text-lg sm:text-xl md:text-2xl leading-none my-auto">${z.icon}</div>
+          <div class="w-full bg-[#cbb5e0] text-[#210d33] text-[10px] sm:text-xs font-black text-center rounded-b leading-tight">${z.cost}</div>
+          <div id="zcd-${z.id}" class="absolute inset-x-0 top-0 bg-black/60 pointer-events-none" style="height: 0%"></div>
+        `;
+        card.addEventListener('click', () => {
+          sfx.init();
+          if (!state.running || state.paused) return;
+          if (state.mode === 'ONLINE' && net.mySide !== 'zombies') return;
+          if ((state.zombieCooldowns[z.id] || 0) > 0 || state.brains < z.cost) return;
+          state.selectedPlant = null;
+          state.selectedZombie = (state.selectedZombie === z.id) ? null : z.id;
+          updateCardSelectionUI();
+        });
+        zombieContainer.appendChild(card);
+      });
+
+      // Заповнення Альманаху
+      document.getElementById('almanacPlants').innerHTML = PLANT_TYPES.map(p => `
+        <div class="flex items-center gap-2.5 bg-black/35 p-2 rounded-xl border border-lime-800/60">
+          <span class="text-2xl">${p.icon}</span>
+          <div>
+            <div class="font-black text-lime-300">${p.name} <span class="text-amber-300">(${p.cost} ☀️)</span></div>
+            <div class="text-xs text-amber-100/90">${p.desc}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('almanacZombies').innerHTML = ZOMBIE_TYPES.map(z => `
+        <div class="flex items-center gap-2.5 bg-black/35 p-2 rounded-xl border border-purple-800/60">
+          <span class="text-2xl">${z.icon}</span>
+          <div>
+            <div class="font-black text-purple-300">${z.name} <span class="text-pink-300">(${z.cost} 🧠)</span></div>
+            <div class="text-xs text-purple-100/90">${z.desc}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateCardSelectionUI() {
+      const canControlPlants = state.mode !== 'ONLINE' || net.mySide === 'plants';
+      const canControlZombies = state.mode !== 'ONLINE' || net.mySide === 'zombies';
+
+      PLANT_TYPES.forEach(p => {
+        const el = document.getElementById(`pcard-${p.id}`);
+        if (!el) return;
+        const cd = state.plantCooldowns[p.id] || 0;
+        const canAfford = canControlPlants && state.sun >= p.cost && cd <= 0;
+        el.classList.toggle('disabled', !canAfford);
+        el.classList.toggle('selected', state.selectedPlant === p.id);
+        const cdOverlay = document.getElementById(`pcd-${p.id}`);
+        if (cdOverlay) {
+          cdOverlay.style.height = cd > 0 ? `${Math.min(100, (cd / p.cooldown) * 100)}%` : '0%';
+        }
+      });
+
+      const shovelBtn = document.getElementById('shovelBtn');
+      if (shovelBtn) {
+        shovelBtn.style.opacity = canControlPlants ? '1' : '0.45';
+        shovelBtn.classList.toggle('ring-4', state.selectedPlant === 'shovel');
+        shovelBtn.classList.toggle('ring-amber-400', state.selectedPlant === 'shovel');
+      }
+
+      ZOMBIE_TYPES.forEach(z => {
+        const el = document.getElementById(`zcard-${z.id}`);
+        if (!el) return;
+        const cd = state.zombieCooldowns[z.id] || 0;
+        const canAfford = canControlZombies && state.brains >= z.cost && cd <= 0;
+        el.classList.toggle('disabled', !canAfford);
+        el.classList.toggle('selected-zombie', state.selectedZombie === z.id);
+        const cdOverlay = document.getElementById(`zcd-${z.id}`);
+        if (cdOverlay) {
+          cdOverlay.style.height = cd > 0 ? `${Math.min(100, (cd / z.cooldown) * 100)}%` : '0%';
+        }
+      });
+
+      document.getElementById('sunCounter').textContent = Math.floor(state.sun);
+      document.getElementById('brainCounter').textContent = Math.floor(state.brains);
+    }
+
+    // =========================================================================
+    // 6. АДАПТИВНИЙ РОЗМІР CANVAS
+    // =========================================================================
+    function resizeCanvas() {
+      const container = document.getElementById('canvasContainer');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+
+      const houseW = Math.max(98, w * 0.12);
+      const streetW = Math.max(98, w * 0.12);
+      const padTop = Math.max(16, h * 0.04);
+      const padBottom = Math.max(36, h * 0.08);
+
+      const gridW = w - houseW - streetW;
+      const gridH = h - padTop - padBottom;
+
+      const prevCellW = state.layout.cellW || (gridW / COLS);
+      const prevGridX = state.layout.gridX || houseW;
+
+      state.layout = {
+        width: w,
+        height: h,
+        houseW,
+        streetW,
+        gridX: houseW,
+        gridY: padTop,
+        cellW: gridW / COLS,
+        cellH: gridH / ROWS
+      };
+
+      if (prevCellW > 0 && state.layout.cellW > 0) {
+        const ratio = state.layout.cellW / prevCellW;
+        state.zombies.forEach(z => {
+          z.x = state.layout.gridX + (z.x - prevGridX) * ratio;
+        });
+        state.projectiles.forEach(pr => {
+          pr.x = state.layout.gridX + (pr.x - prevGridX) * ratio;
+        });
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // =========================================================================
+    // 7. ІНІЦІАЛІЗАЦІЯ ТА ЗАПУСК МАТЧУ (БЕЗ ЗВОРОТНОГО ТАЙМЕРА)
+    // =========================================================================
+    let pickupIdCounter = 1;
+
+    function startMatch(fromNetwork = false) {
+      sfx.init();
+      resizeCanvas();
+
+      if (state.mode === 'ONLINE' && net.isHost && !fromNetwork && net.connected && net.conn) {
+        net.conn.send({
+          type: 'start',
+          hostSide: net.mySide,
+          winRule: state.winRule
+        });
+      }
+
+      state.running = true;
+      state.paused = false;
+      state.elapsedTime = 0;
+      state.sun = 150;
+      state.brains = 150;
+      state.selectedPlant = null;
+      state.selectedZombie = null;
+      state.p2TargetRow = 2;
+      state.plantCooldowns = {};
+      state.zombieCooldowns = {};
+      state.zombies = [];
+      state.projectiles = [];
+      state.pickups = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.droppedHats = [];
+      state.skySunTimer = 3.5;
+      state.skyBrainTimer = 3.5;
+      state.aiSpawnTimer = 4.5;
+      state.stats = {
+        plantsPlanted: 0,
+        zombiesSpawned: 0,
+        zombiesKilled: 0,
+        plantsEaten: 0
+      };
+
+      state.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+      state.mowers = Array.from({ length: ROWS }, (_, r) => ({
+        row: r,
+        x: state.layout.gridX - 36,
+        active: false,
+        used: false,
+        wheelAngle: 0
+      }));
+
+      // У класичному PvZ 1 Versus Mode з правого боку газону (колонка 8, ряди 0, 2, 4) стоять 3 Зомбі-мішені!
+      if (state.winRule === 'targets') {
+        [0, 2, 4].forEach(r => {
+          state.zombies.push({
+            type: 'target',
+            row: r,
+            x: state.layout.gridX + 8.5 * state.layout.cellW,
+            hp: 850,
+            maxHp: 850,
+            armor: 0,
+            maxArmor: 0,
+            speed: 0,
+            isGrave: true,
+            isTarget: true,
+            chillTimer: 0,
+            walkPhase: 0,
+            hitFlash: 0
+          });
+        });
+      }
+
+      const modeNames = {
+        '2P': '2 Гравці',
+        'ONLINE': net.mySide === 'plants' ? 'Онлайн: Рослини' : 'Онлайн: Зомбі',
+        '1P': '1 Гравець (ШІ)'
+      };
+      document.getElementById('modeBadge').textContent = modeNames[state.mode] || '2 Гравці';
+
+      const targetsBadge = document.getElementById('targetsBadge');
+      if (state.winRule === 'targets') {
+        targetsBadge.classList.remove('hidden');
+      } else {
+        targetsBadge.classList.add('hidden');
+      }
+
+      const showP2Strip = (state.mode === '2P') || (state.mode === 'ONLINE' && net.mySide === 'zombies');
+      document.getElementById('p2ControlStrip').style.display = showP2Strip ? 'flex' : 'none';
+
+      document.getElementById('startModal').classList.add('hidden');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      document.getElementById('helpModal').classList.add('hidden');
+
+      updateStopwatchAndTargetsHUD();
+      updateCardSelectionUI();
+    }
+
+    function endMatch(winner, fromNetwork = false) {
+      if (!state.running) return;
+      state.running = false;
+
+      if (state.mode === 'ONLINE' && net.isHost && !fromNetwork && net.connected && net.conn) {
+        net.conn.send({
+          type: 'gameover',
+          winner,
+          stats: state.stats
+        });
+      }
+
+      const modal = document.getElementById('gameOverModal');
+      const title = document.getElementById('winnerTitle');
+      const sub = document.getElementById('winnerSubtitle');
+      const icon = document.getElementById('winnerIcon');
+
+      if (winner === 'plants') {
+        sfx.winPlants();
+        icon.textContent = '🌻🏆';
+        title.textContent = 'РОСЛИНИ ПЕРЕМОГЛИ!';
+        title.className = 'pvz-title text-3xl sm:text-4xl font-black text-lime-400 mb-2';
+        sub.textContent = 'Усі 3 Зомбі-мішені знищено! Газон врятовано!';
+      } else {
+        sfx.winZombies();
+        icon.textContent = '🧟🧠';
+        title.textContent = 'ЗОМБІ ПЕРЕМОГЛИ!';
+        title.className = 'pvz-title text-3xl sm:text-4xl font-black text-purple-400 mb-2';
+        sub.textContent = 'ЗОМБІ ПРОРВАЛИСЯ ДО БУДИНКУ І З’ЇЛИ ВАШІ МІЗКИ!';
+      }
+
+      const mins = Math.floor(state.elapsedTime / 60);
+      const secs = Math.floor(state.elapsedTime % 60);
+      const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      document.getElementById('matchStats').innerHTML = `
+        <div class="bg-amber-950/60 p-2 rounded-xl col-span-2">⏱️ Тривалість битви: <b>${timeStr}</b></div>
+        <div class="bg-emerald-950/60 p-2 rounded-xl">🌱 Посаджено рослин: <b>${state.stats.plantsPlanted}</b></div>
+        <div class="bg-purple-950/60 p-2 rounded-xl">🧟 Викликано зомбі: <b>${state.stats.zombiesSpawned}</b></div>
+        <div class="bg-emerald-950/60 p-2 rounded-xl">💥 Знищено зомбі: <b>${state.stats.zombiesKilled}</b></div>
+        <div class="bg-purple-950/60 p-2 rounded-xl">🦷 З’їдено рослин: <b>${state.stats.plantsEaten}</b></div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 8. ДІЇ ГРАВЦІВ: ПОСАДКА РОСЛИН ТА ВИКЛИК ЗОМБІ
+    // =========================================================================
+    function tryPlantAt(row, col, fromNetwork = false) {
+      if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return false;
+
+      if (state.mode === 'ONLINE' && !net.isHost && !fromNetwork) {
+        if (net.mySide !== 'plants') return false;
+        if (state.selectedPlant === 'shovel') {
+          sendNetAction({ action: 'shovel', row, col });
+        } else if (state.selectedPlant) {
+          sendNetAction({ action: 'plant', plantId: state.selectedPlant, row, col });
+        }
+        state.selectedPlant = null;
+        updateCardSelectionUI();
+        return true;
+      }
+
+      if (state.selectedPlant === 'shovel') {
+        if (state.grid[row][col]) {
+          const cx = state.layout.gridX + (col + 0.5) * state.layout.cellW;
+          const cy = state.layout.gridY + (row + 0.5) * state.layout.cellH;
+          spawnParticles(cx, cy, '#7c4d25', 12);
+          state.grid[row][col] = null;
+          state.selectedPlant = null;
+          sfx.plant();
+          queueNetSound('plant');
+          updateCardSelectionUI();
+          return true;
+        }
+        return false;
+      }
+
+      const plantDef = PLANT_TYPES.find(p => p.id === state.selectedPlant);
+      if (!plantDef) return false;
+      if (state.grid[row][col] !== null) return false;
+      if ((state.plantCooldowns[plantDef.id] || 0) > 0) return false;
+      if (state.sun < plantDef.cost) return false;
+
+      const cellCenterX = state.layout.gridX + (col + 0.5) * state.layout.cellW;
+      const blockedByGrave = state.zombies.some(z => z.isGrave && z.row === row && Math.abs(z.x - cellCenterX) < state.layout.cellW * 0.44);
+      if (blockedByGrave) {
+        addFloatingText(cellCenterX, state.layout.gridY + (row + 0.3) * state.layout.cellH, 'Зайнято!', '#f87171');
+        return false;
+      }
+
+      state.sun -= plantDef.cost;
+      state.plantCooldowns[plantDef.id] = plantDef.cooldown;
+      state.stats.plantsPlanted++;
+
+      state.grid[row][col] = {
+        type: plantDef.id,
+        row,
+        col,
+        hp: plantDef.hp,
+        maxHp: plantDef.hp,
+        timer: plantDef.id === 'sunflower' ? 4.0 : 1.2,
+        armedTimer: 0,
+        chewTimer: 0,
+        fuseTimer: 0,
+        recoil: 0,
+        blinkTimer: Math.random() * 4,
+        bobPhase: Math.random() * Math.PI * 2
+      };
+
+      const cy = state.layout.gridY + (row + 0.5) * state.layout.cellH;
+      spawnParticles(cellCenterX, cy + 12, '#5c3a18', 10);
+      sfx.plant();
+      queueNetSound('plant');
+
+      state.selectedPlant = null;
+      updateCardSelectionUI();
+      return true;
+    }
+
+    function trySpawnZombie(zombieId, row, customCol = null, fromNetwork = false) {
+      if (row < 0 || row >= ROWS) return false;
+
+      if (state.mode === 'ONLINE' && !net.isHost && !fromNetwork) {
+        if (net.mySide !== 'zombies') return false;
+        sendNetAction({ action: 'zombie', zombieId, row, customCol });
+        return true;
+      }
+
+      const zDef = ZOMBIE_TYPES.find(z => z.id === zombieId);
+      if (!zDef) return false;
+      if ((state.zombieCooldowns[zDef.id] || 0) > 0) return false;
+      if (state.brains < zDef.cost) return false;
+
+      let spawnX = state.layout.gridX + state.layout.cellW * 9.15;
+
+      if (zDef.isGrave) {
+        const targetCols = customCol !== null ? [customCol] : [7, 8, 6];
+        let placedCol = -1;
+        for (const c of targetCols) {
+          if (c < 6 || c >= COLS) continue;
+          const cx = state.layout.gridX + (c + 0.5) * state.layout.cellW;
+          const occupiedByPlant = state.grid[row][c] !== null;
+          const occupiedByGrave = state.zombies.some(z => z.isGrave && z.row === row && Math.abs(z.x - cx) < state.layout.cellW * 0.42);
+          if (!occupiedByPlant && !occupiedByGrave) {
+            placedCol = c;
+            spawnX = cx;
+            break;
+          }
+        }
+        if (placedCol === -1) {
+          addFloatingText(state.layout.gridX + state.layout.cellW * 8, state.layout.gridY + (row + 0.5) * state.layout.cellH, 'Немає місця для могили!', '#e879f9');
+          return false;
+        }
+      }
+
+      state.brains -= zDef.cost;
+      state.zombieCooldowns[zDef.id] = zDef.cooldown;
+      state.stats.zombiesSpawned++;
+
+      const cy = state.layout.gridY + (row + 0.5) * state.layout.cellH;
+
+      state.zombies.push({
+        type: zDef.id,
+        row,
+        x: spawnX,
+        hp: zDef.hp,
+        maxHp: zDef.hp,
+        armor: zDef.armor,
+        maxArmor: zDef.armor,
+        armorType: zDef.armorType || null,
+        speed: zDef.speed,
+        isGrave: !!zDef.isGrave,
+        isTarget: false,
+        graveTimer: 4.5,
+        chillTimer: 0,
+        enraged: false,
+        hasPole: zDef.id === 'polevaulter',
+        vaultingTimer: 0,
+        threwImp: false,
+        smashTimer: 0,
+        eatCooldown: 0,
+        walkPhase: Math.random() * Math.PI * 2,
+        hitFlash: 0
+      });
+
+      spawnParticles(spawnX, cy + 14, zDef.isGrave ? '#6b7280' : '#4a3b32', 12);
+      sfx.spawnZombie();
+      queueNetSound('spawnZombie');
+      updateCardSelectionUI();
+      return true;
+    }
+
+    // =========================================================================
+    // 9. ПІДБОРИ (СОНЦЯ ТА МІЗКИ), ЧАСТИНКИ ТА ПЛАВАЮЧИЙ ТЕКСТ
+    // =========================================================================
+    function spawnPickup(kind, x, y, targetY, value = 25) {
+      state.pickups.push({
+        id: pickupIdCounter++,
+        kind,
+        x,
+        y,
+        targetY,
+        value,
+        vx: (Math.random() - 0.5) * 28,
+        vy: y < targetY ? 42 : -65,
+        bounce: y >= targetY,
+        life: 12.0,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+
+    function collectPickup(pickup, fromNetwork = false) {
+      if (state.mode === 'ONLINE' && !net.isHost && !fromNetwork) {
+        sendNetAction({ action: 'collect', pickupId: pickup.id });
+        return;
+      }
+
+      if (pickup.kind === 'sun') {
+        state.sun += pickup.value;
+        sfx.collectSun();
+        queueNetSound('collectSun');
+        addFloatingText(pickup.x, pickup.y, `+${pickup.value} ☀️`, '#fde047');
+        spawnParticles(pickup.x, pickup.y, '#facc15', 8);
+      } else {
+        state.brains += pickup.value;
+        sfx.collectBrain();
+        queueNetSound('collectBrain');
+        addFloatingText(pickup.x, pickup.y, `+${pickup.value} 🧠`, '#f0abfc');
+        spawnParticles(pickup.x, pickup.y, '#d946ef', 8);
+      }
+      updateCardSelectionUI();
+    }
+
+    function spawnParticles(x, y, color, count = 8, speedScale = 1) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (30 + Math.random() * 110) * speedScale;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 25,
+          size: 3 + Math.random() * 4.5,
+          color,
+          life: 0.4 + Math.random() * 0.35,
+          maxLife: 0.75
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#ffffff', size = 16) {
+      state.floatingTexts.push({ x, y, text, color, size, life: 1.05 });
+    }
+
+    // =========================================================================
+    // 10. ГОЛОВНИЙ ІГРОВИЙ ЦИКЛ (ОНОВЛЕННЯ ЛОГІКИ)
+    // =========================================================================
+    function update(dt) {
+      if (!state.running || state.paused) return;
+
+      // Клієнт в онлайн-грі отримує стан від хоста і лише оновлює візуальні частинки
+      if (state.mode === 'ONLINE' && !net.isHost) {
+        updateVisualEffects(dt);
+        return;
+      }
+
+      state.elapsedTime += dt;
+      updateStopwatchAndTargetsHUD();
+
+      // Кулдауни карток
+      for (const k in state.plantCooldowns) {
+        if (state.plantCooldowns[k] > 0) state.plantCooldowns[k] = Math.max(0, state.plantCooldowns[k] - dt);
+      }
+      for (const k in state.zombieCooldowns) {
+        if (state.zombieCooldowns[k] > 0) state.zombieCooldowns[k] = Math.max(0, state.zombieCooldowns[k] - dt);
+      }
+
+      // Небесні Сонця та Мізки
+      state.skySunTimer -= dt;
+      if (state.skySunTimer <= 0) {
+        state.skySunTimer = 6.5 + Math.random() * 2.5;
+        const sx = state.layout.gridX + state.layout.cellW * (0.6 + Math.random() * 4.8);
+        const ty = state.layout.gridY + state.layout.cellH * (0.8 + Math.random() * 3.6);
+        spawnPickup('sun', sx, state.layout.gridY - 20, ty, 25);
+      }
+
+      state.skyBrainTimer -= dt;
+      if (state.skyBrainTimer <= 0) {
+        state.skyBrainTimer = 6.5 + Math.random() * 2.5;
+        const bx = state.layout.gridX + state.layout.cellW * (4.2 + Math.random() * 4.4);
+        const ty = state.layout.gridY + state.layout.cellH * (0.8 + Math.random() * 3.6);
+        spawnPickup('brain', bx, state.layout.gridY - 20, ty, 25);
+      }
+
+      // ШІ для режиму "1 Гравець"
+      if (state.mode === '1P') {
+        state.aiSpawnTimer -= dt;
+        state.pickups.forEach(pk => {
+          if (pk.kind === 'brain' && pk.life < 10.2) {
+            pk.collected = true;
+            state.brains += pk.value;
+          }
+        });
+
+        if (state.aiSpawnTimer <= 0) {
+          state.aiSpawnTimer = 3.8;
+          const affordable = ZOMBIE_TYPES.filter(z => state.brains >= z.cost && (state.zombieCooldowns[z.id] || 0) <= 0);
+          if (affordable.length > 0) {
+            const pick = affordable[Math.floor(Math.random() * affordable.length)];
+            const row = Math.floor(Math.random() * ROWS);
+            trySpawnZombie(pick.id, row);
+          }
+        }
+      }
+
+      // Оновлення підборів (Сонця та Мізки)
+      for (let i = state.pickups.length - 1; i >= 0; i--) {
+        const pk = state.pickups[i];
+        if (pk.collected) {
+          state.pickups.splice(i, 1);
+          continue;
+        }
+        pk.life -= dt;
+        pk.pulse += dt * 5;
+
+        if (pk.bounce) {
+          pk.x += pk.vx * dt;
+          pk.y += pk.vy * dt;
+          pk.vy += 190 * dt;
+          if (pk.y >= pk.targetY) {
+            pk.y = pk.targetY;
+            pk.bounce = false;
+          }
+        } else if (pk.y < pk.targetY) {
+          pk.y = Math.min(pk.targetY, pk.y + pk.vy * dt);
+        }
+
+        if (pk.life <= 0) {
+          state.pickups.splice(i, 1);
+        }
+      }
+
+      // Оновлення рослин на сітці
+      for (let r = 0; r < ROWS; r++) {
+        if (!state.grid[r]) continue;
+        for (let c = 0; c < COLS; c++) {
+          const plant = state.grid[r][c];
+          if (!plant) continue;
+
+          plant.bobPhase += dt * 3.2;
+          plant.blinkTimer -= dt;
+          if (plant.blinkTimer < -0.15) plant.blinkTimer = 2.5 + Math.random() * 3.5;
+          if (plant.recoil > 0) plant.recoil = Math.max(0, plant.recoil - dt * 25);
+
+          const px = state.layout.gridX + (c + 0.5) * state.layout.cellW;
+          const py = state.layout.gridY + (r + 0.5) * state.layout.cellH;
+
+          if (plant.type === 'sunflower') {
+            plant.timer -= dt;
+            if (plant.timer <= 0) {
+              plant.timer = 9.0;
+              spawnPickup('sun', px + (Math.random() - 0.5) * 16, py - 10, py + 14, 25);
+            }
+          }
+
+          if (plant.type === 'peashooter' || plant.type === 'snowpea' || plant.type === 'repeater') {
+            const hasTarget = state.zombies.some(z => z.row === r && z.x > px - 10 && z.x < state.layout.width - 15);
+            if (hasTarget) {
+              plant.timer -= dt;
+              if (plant.timer <= 0) {
+                plant.timer = 1.45;
+                plant.recoil = 6;
+                sfx.shoot();
+                queueNetSound('shoot');
+                const peaType = plant.type === 'snowpea' ? 'ice' : 'pea';
+                state.projectiles.push({
+                  x: px + 18, y: py - 8, row: r, speed: 360, damage: 20, type: peaType
+                });
+                if (plant.type === 'repeater') {
+                  state.projectiles.push({
+                    x: px - 2, y: py - 8, row: r, speed: 360, damage: 20, type: 'pea'
+                  });
+                }
+              }
+            } else {
+              plant.timer = Math.min(plant.timer, 0.35);
+            }
+          }
+
+          if (plant.type === 'potatomine') {
+            plant.armedTimer += dt;
+            if (plant.armedTimer >= 6.0) {
+              const triggerZombie = state.zombies.find(z => !z.isGrave && z.row === r && Math.abs(z.x - px) < state.layout.cellW * 0.48);
+              if (triggerZombie) {
+                sfx.explosion();
+                queueNetSound('explosion');
+                spawnParticles(px, py, '#ef4444', 24, 1.4);
+                spawnParticles(px, py, '#f59e0b', 18, 1.2);
+                addFloatingText(px, py - 15, 'БА-БАХ!', '#fef08a', 22);
+                state.zombies.forEach(z => {
+                  if (!z.isGrave && z.row === r && Math.abs(z.x - px) < state.layout.cellW * 1.15) {
+                    damageZombie(z, 1800);
+                  }
+                });
+                state.grid[r][c] = null;
+              }
+            }
+          }
+
+          if (plant.type === 'cherrybomb') {
+            plant.fuseTimer += dt;
+            if (plant.fuseTimer >= 0.95) {
+              sfx.explosion();
+              queueNetSound('explosion');
+              spawnParticles(px, py, '#dc2626', 35, 1.7);
+              spawnParticles(px, py, '#facc15', 25, 1.5);
+              addFloatingText(px, py - 18, 'БУУУМ!!', '#fde047', 26);
+              state.zombies.forEach(z => {
+                if (Math.abs(z.row - r) <= 1 && Math.abs(z.x - px) < state.layout.cellW * 1.65) {
+                  damageZombie(z, 1800);
+                }
+              });
+              state.grid[r][c] = null;
+            }
+          }
+
+          if (plant.type === 'chomper') {
+            if (plant.chewTimer > 0) {
+              plant.chewTimer -= dt;
+            } else {
+              const victim = state.zombies.find(z => !z.isGrave && z.row === r && z.x >= px - 10 && z.x <= px + state.layout.cellW * 1.15);
+              if (victim) {
+                sfx.chomp();
+                queueNetSound('chomp');
+                plant.recoil = 10;
+                if (victim.type === 'gargantuar') {
+                  damageZombie(victim, 450);
+                  addFloatingText(px + 20, py - 20, 'ХРУМ! -450', '#f0abfc', 18);
+                } else {
+                  damageZombie(victim, 9999);
+                  addFloatingText(px + 20, py - 20, 'НЯМ-НЯМ!', '#f0abfc', 18);
+                }
+                plant.chewTimer = 14.0;
+              }
+            }
+          }
+        }
+      }
+
+      // Оновлення снарядів (Горох)
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        pr.x += pr.speed * dt;
+
+        if (pr.x > state.layout.width + 20) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
+        let hitTarget = null;
+        for (const z of state.zombies) {
+          if (z.row === pr.row && z.hp > 0 && Math.abs(z.x - pr.x) < 22) {
+            if (!hitTarget || z.x < hitTarget.x) {
+              hitTarget = z;
+            }
+          }
+        }
+
+        if (hitTarget) {
+          const isMetal = hitTarget.armor > 0 && hitTarget.armorType === 'bucket';
+          const isIce = pr.type === 'ice';
+          sfx.splat(isMetal, isIce);
+          queueNetSound(isMetal ? 'splatMetal' : (isIce ? 'splatIce' : 'splat'));
+          spawnParticles(pr.x, pr.y, isIce ? '#38bdf8' : '#4ade80', 6, 0.7);
+
+          if (isIce && !hitTarget.isGrave) {
+            hitTarget.chillTimer = 5.0;
+          }
+          damageZombie(hitTarget, pr.damage);
+          state.projectiles.splice(i, 1);
+        }
+      }
+
+      // Оновлення зомбі, надгробків і мішеней
+      for (let i = state.zombies.length - 1; i >= 0; i--) {
+        const z = state.zombies[i];
+        if (z.hp <= 0) {
+          state.zombies.splice(i, 1);
+          continue;
+        }
+
+        if (z.hitFlash > 0) z.hitFlash -= dt;
+
+        if (z.isGrave) {
+          if (!z.isTarget) {
+            z.graveTimer -= dt;
+            if (z.graveTimer <= 0) {
+              z.graveTimer = 9.0;
+              const gy = state.layout.gridY + (z.row + 0.5) * state.layout.cellH;
+              spawnPickup('brain', z.x + (Math.random() - 0.5) * 14, gy - 12, gy + 14, 25);
+            }
+          }
+          continue;
+        }
+
+        if (z.chillTimer > 0) z.chillTimer -= dt;
+        const speedMult = z.chillTimer > 0 ? 0.5 : 1.0;
+
+        if (z.vaultingTimer > 0) {
+          z.vaultingTimer -= dt;
+          z.x -= 130 * dt;
+          continue;
+        }
+
+        const colIdx = Math.floor((z.x - state.layout.gridX) / state.layout.cellW);
+        let targetPlant = null;
+        if (colIdx >= 0 && colIdx < COLS && state.grid[z.row]) {
+          const candidate = state.grid[z.row][colIdx];
+          if (candidate) {
+            const plantCenterX = state.layout.gridX + (colIdx + 0.5) * state.layout.cellW;
+            if (Math.abs(z.x - plantCenterX) < state.layout.cellW * 0.38) {
+              if (!(candidate.type === 'potatomine' && candidate.armedTimer < 6.0)) {
+                targetPlant = candidate;
+              }
+            }
+          }
+        }
+
+        if (targetPlant) {
+          if (z.hasPole) {
+            z.hasPole = false;
+            z.vaultingTimer = 0.55;
+            z.speed = 23;
+            addFloatingText(z.x, state.layout.gridY + (z.row + 0.2) * state.layout.cellH, 'СТРИБОК!', '#c084fc', 15);
+            continue;
+          }
+
+          if (z.type === 'gargantuar') {
+            z.smashTimer += dt * speedMult;
+            if (z.smashTimer >= 1.1) {
+              z.smashTimer = 0;
+              sfx.explosion();
+              queueNetSound('explosion');
+              const px = state.layout.gridX + (targetPlant.col + 0.5) * state.layout.cellW;
+              const py = state.layout.gridY + (targetPlant.row + 0.5) * state.layout.cellH;
+              spawnParticles(px, py, '#78350f', 16);
+              addFloatingText(px, py - 15, 'БАХ!', '#f87171', 20);
+              state.grid[targetPlant.row][targetPlant.col] = null;
+              state.stats.plantsEaten++;
+            }
+          } else {
+            const biteRate = (z.enraged ? 2.0 : 1.0) * speedMult;
+            targetPlant.hp -= 100 * biteRate * dt;
+            z.eatCooldown -= dt * biteRate;
+            if (z.eatCooldown <= 0) {
+              z.eatCooldown = 0.65;
+              sfx.chomp();
+              queueNetSound('chomp');
+              const px = state.layout.gridX + (targetPlant.col + 0.5) * state.layout.cellW;
+              const py = state.layout.gridY + (targetPlant.row + 0.5) * state.layout.cellH;
+              spawnParticles(px, py, '#4ade80', 4, 0.5);
+            }
+            if (targetPlant.hp <= 0) {
+              state.grid[targetPlant.row][targetPlant.col] = null;
+              state.stats.plantsEaten++;
+            }
+          }
+        } else {
+          z.x -= z.speed * speedMult * dt;
+          z.walkPhase += dt * (z.speed * 0.22) * speedMult;
+        }
+
+        const mower = state.mowers[z.row];
+        if (mower && !mower.used && !mower.active && z.x <= state.layout.gridX - 10) {
+          mower.active = true;
+          sfx.mower();
+          queueNetSound('mower');
+          addFloatingText(mower.x + 25, state.layout.gridY + (z.row + 0.4) * state.layout.cellH, 'ВЖЖЖУХ!', '#fde047', 18);
+        }
+
+        if (z.x <= state.layout.houseW * 0.52) {
+          endMatch('zombies');
+          return;
+        }
+      }
+
+      // Перевірка перемоги Рослин (знищено всі 3 Зомбі-мішені)
+      if (state.winRule === 'targets') {
+        const remainingTargets = state.zombies.filter(z => z.isTarget && z.hp > 0).length;
+        if (remainingTargets === 0) {
+          endMatch('plants');
+          return;
+        }
+      }
+
+      // Оновлення газонокосарок
+      state.mowers.forEach(m => {
+        if (m.active) {
+          m.x += 460 * dt;
+          m.wheelAngle += 18 * dt;
+          state.zombies.forEach(z => {
+            if (!z.isTarget && z.row === m.row && Math.abs(z.x - m.x) < 38) {
+              damageZombie(z, 9999);
+            }
+          });
+          if (m.x > state.layout.width + 50) {
+            m.active = false;
+            m.used = true;
+          }
+        }
+      });
+
+      updateVisualEffects(dt);
+      updateCardSelectionUI();
+
+      // Синхронізація по мережі (20 разів на секунду)
+      if (state.mode === 'ONLINE' && net.isHost && net.connected && net.conn) {
+        net.syncTimer -= dt;
+        if (net.syncTimer <= 0) {
+          net.syncTimer = 0.05;
+          net.conn.send({ type: 'state', snapshot: buildNetworkSnapshot() });
+        }
+      }
+    }
+
+    function updateVisualEffects(dt) {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 240 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.droppedHats.length - 1; i >= 0; i--) {
+        const h = state.droppedHats[i];
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.vy += 320 * dt;
+        h.rot += h.vRot * dt;
+        h.life -= dt;
+        if (h.life <= 0) state.droppedHats.splice(i, 1);
+      }
+
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 34 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+    }
+
+    function damageZombie(z, amount) {
+      z.hitFlash = 0.08;
+      const cy = state.layout.gridY + (z.row + 0.5) * state.layout.cellH;
+
+      if (z.armor > 0) {
+        z.armor -= amount;
+        if (z.armor <= 0) {
+          const overflow = -z.armor;
+          z.armor = 0;
+
+          state.droppedHats.push({
+            x: z.x, y: cy - 22,
+            vx: 35 + Math.random() * 35, vy: -130,
+            rot: 0, vRot: 8, kind: z.armorType, life: 0.9
+          });
+
+          if (z.armorType === 'newspaper' && !z.enraged) {
+            z.enraged = true;
+            z.speed = 46;
+            addFloatingText(z.x, cy - 35, '?! ЛЮТЬ!', '#ef4444', 18);
+          }
+
+          z.hp -= overflow;
+        }
+      } else {
+        z.hp -= amount;
+      }
+
+      if (z.type === 'gargantuar' && !z.threwImp && z.hp <= z.maxHp * 0.5 && z.hp > 0) {
+        z.threwImp = true;
+        const landingX = Math.max(state.layout.gridX + state.layout.cellW * 1.5, z.x - state.layout.cellW * 2.6);
+        addFloatingText(z.x, cy - 45, 'КИДОК ЧОРТЕНЯТИ!', '#f59e0b', 16);
+        state.zombies.push({
+          type: 'imp', row: z.row, x: landingX,
+          hp: 130, maxHp: 130, armor: 0, maxArmor: 0, speed: 36,
+          isGrave: false, isTarget: false, chillTimer: z.chillTimer,
+          enraged: false, hasPole: false, vaultingTimer: 0, eatCooldown: 0,
+          walkPhase: 0, hitFlash: 0
+        });
+      }
+
+      if (z.hp <= 0) {
+        z.hp = 0;
+        if (z.isTarget) {
+          sfx.explosion();
+          queueNetSound('explosion');
+          spawnParticles(z.x, cy, '#ef4444', 24, 1.3);
+          addFloatingText(z.x, cy - 25, 'МІШЕНЬ ЗНИЩЕНО!', '#fde047', 19);
+        } else if (!z.isGrave) {
+          state.stats.zombiesKilled++;
+          spawnParticles(z.x, cy, '#4d7c0f', 12);
+        } else {
+          spawnParticles(z.x, cy, '#6b7280', 14);
+        }
+      }
+    }
+
+    function updateStopwatchAndTargetsHUD() {
+      const totalSec = Math.floor(state.elapsedTime);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      document.getElementById('stopwatchDisplay').textContent =
+        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      if (state.winRule === 'targets') {
+        const aliveTargets = state.zombies.filter(z => z.isTarget && z.hp > 0).length;
+        document.getElementById('targetsBadge').textContent = `🎯 Мішені: ${aliveTargets}/3`;
+      }
+    }
+
+    // =========================================================================
+    // 11. HD ВЕКТОРНІ ТЕКСТУРИ CANVAS (PvZTextures)
+    // =========================================================================
+    const PvZTextures = {
+      norm(type) {
+        const t = String(type || '').toLowerCase().replace(/[^a-z]/g, '');
+        if (t.includes('target')) return 'target';
+        if (t.includes('sun')) return 'sunflower';
+        if (t.includes('snow') || t.includes('ice')) return 'snowpea';
+        if (t.includes('repeat')) return 'repeater';
+        if (t.includes('pea')) return 'peashooter';
+        if (t.includes('wall') || t.includes('nut')) return 'wallnut';
+        if (t.includes('potato') || t.includes('mine')) return 'potatomine';
+        if (t.includes('cherry') || t.includes('bomb')) return 'cherrybomb';
+        if (t.includes('chomp')) return 'chomper';
+        if (t.includes('grave')) return 'gravestone';
+        if (t.includes('cone')) return 'conehead';
+        if (t.includes('news')) return 'newspaper';
+        if (t.includes('pole') || t.includes('vault')) return 'polevault';
+        if (t.includes('bucket')) return 'buckethead';
+        if (t.includes('garg')) return 'gargantuar';
+        if (t.includes('imp')) return 'imp';
+        return 'zombie';
+      },
+
+      drawLawn(ctx, gridX, gridY, cellW, cellH, rows = 5, cols = 9) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = gridX + c * cellW;
+            const y = gridY + r * cellH;
+            const isEven = (r + c) % 2 === 0;
+
+            const g = ctx.createLinearGradient(x, y, x, y + cellH);
+            if (isEven) {
+              g.addColorStop(0, '#62cc38');
+              g.addColorStop(1, '#49a623');
+            } else {
+              g.addColorStop(0, '#4eb828');
+              g.addColorStop(1, '#39911a');
+            }
+            ctx.fillStyle = g;
+            ctx.fillRect(x, y, cellW + 0.6, cellH + 0.6);
+
+            // Тонка межа клітинки
+            ctx.strokeStyle = 'rgba(20, 83, 45, 0.14)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, cellW, cellH);
+
+            // Декоративні пучки трави та квіточки
+            ctx.strokeStyle = isEven ? 'rgba(190, 242, 100, 0.42)' : 'rgba(20, 83, 45, 0.28)';
+            ctx.lineWidth = 1.6;
+            const seed = (r * 17 + c * 11) % 7;
+            for (let b = 0; b < 4; b++) {
+              const bx = x + 12 + ((b * 21 + seed * 9) % Math.max(12, cellW - 24));
+              const by = y + 16 + ((b * 25 + seed * 13) % Math.max(12, cellH - 24));
+              ctx.beginPath();
+              ctx.moveTo(bx, by);
+              ctx.lineTo(bx - 3.5, by - 7);
+              ctx.moveTo(bx, by);
+              ctx.lineTo(bx, by - 8);
+              ctx.moveTo(bx, by);
+              ctx.lineTo(bx + 3.5, by - 6.5);
+              ctx.stroke();
+            }
+          }
+        }
+      },
+
+      drawHouse(ctx, houseW, height, gridY, cellH) {
+        // Дерев'яний ганок зліва
+        const porchX = houseW * 0.6;
+        const porchW = houseW * 0.4;
+        const porchGrad = ctx.createLinearGradient(porchX, 0, houseW, 0);
+        porchGrad.addColorStop(0, '#8c6239');
+        porchGrad.addColorStop(1, '#b5895a');
+        ctx.fillStyle = porchGrad;
+        ctx.fillRect(porchX, 0, porchW, height);
+
+        // Дошки ганку
+        ctx.strokeStyle = '#5c3a1a';
+        ctx.lineWidth = 2;
+        for (let x = porchX + 10; x < houseW; x += 12) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+
+        // Цегляна стіна будинку
+        const wallW = houseW * 0.62;
+        const wallGrad = ctx.createLinearGradient(0, 0, wallW, 0);
+        wallGrad.addColorStop(0, '#6e1d10');
+        wallGrad.addColorStop(1, '#992d1a');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, wallW, height);
+
+        // Цегляна кладка
+        ctx.fillStyle = 'rgba(45, 10, 5, 0.45)';
+        for (let y = 8; y < height; y += 20) {
+          ctx.fillRect(4, y, wallW - 8, 2.5);
+          const offset = (Math.floor(y / 20) % 2) * 14;
+          for (let bx = 12 + offset; bx < wallW - 8; bx += 28) {
+            ctx.fillRect(bx, y, 2.5, 20);
+          }
+        }
+
+        // Світиться вікно зверху
+        const winY = gridY + cellH * 0.35;
+        const winH = cellH * 0.85;
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(wallW * 0.22, winY, wallW * 0.46, winH, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(wallW * 0.45, winY);
+        ctx.lineTo(wallW * 0.45, winY + winH);
+        ctx.moveTo(wallW * 0.22, winY + winH * 0.5);
+        ctx.lineTo(wallW * 0.68, winY + winH * 0.5);
+        ctx.stroke();
+
+        // Головні двері по центру
+        const doorY = gridY + cellH * 1.65;
+        const doorH = cellH * 1.7;
+        const doorGrad = ctx.createLinearGradient(wallW * 0.3, doorY, wallW * 0.95, doorY);
+        doorGrad.addColorStop(0, '#422006');
+        doorGrad.addColorStop(1, '#713f12');
+        ctx.fillStyle = doorGrad;
+        ctx.fillRect(wallW * 0.32, doorY, wallW * 0.66, doorH);
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(wallW * 0.32, doorY, wallW * 0.66, doorH);
+
+        // Латунна ручка
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(wallW * 0.86, doorY + doorH * 0.52, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Килимок біля дверей
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(porchX + 6, doorY + doorH * 0.25, porchW * 0.65, doorH * 0.5);
+        ctx.strokeRect(porchX + 6, doorY + doorH * 0.25, porchW * 0.65, doorH * 0.5);
+      },
+
+      drawStreet(ctx, startX, streetW, height) {
+        // Кам'яний бордюр
+        const curbGrad = ctx.createLinearGradient(startX, 0, startX + 16, 0);
+        curbGrad.addColorStop(0, '#d6d3d1');
+        curbGrad.addColorStop(1, '#78716c');
+        ctx.fillStyle = curbGrad;
+        ctx.fillRect(startX, 0, 16, height);
+
+        ctx.strokeStyle = '#44403c';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < height; y += 34) {
+          ctx.strokeRect(startX, y, 16, 34);
+        }
+
+        // Темний асфальт кладовища справа
+        const roadGrad = ctx.createLinearGradient(startX + 16, 0, startX + streetW, 0);
+        roadGrad.addColorStop(0, '#27272a');
+        roadGrad.addColorStop(1, '#18181b');
+        ctx.fillStyle = roadGrad;
+        ctx.fillRect(startX + 16, 0, streetW, height);
+
+        // Жовта дорожня розмітка
+        ctx.fillStyle = '#eab308';
+        for (let y = 18; y < height; y += 52) {
+          ctx.beginPath();
+          ctx.roundRect(startX + streetW * 0.56, y, 6, 26, 3);
+          ctx.fill();
+        }
+      },
+
+      drawMower(ctx, x, y, w, h) {
+        ctx.save();
+        ctx.translate(x + w / 2, y + h / 2);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, h * 0.36, w * 0.44, h * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#e4e4e7';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.15, 0);
+        ctx.lineTo(-w * 0.44, -h * 0.4);
+        ctx.lineTo(-w * 0.28, -h * 0.44);
+        ctx.stroke();
+
+        const bodyGrad = ctx.createLinearGradient(0, -h * 0.22, 0, h * 0.26);
+        bodyGrad.addColorStop(0, '#f87171');
+        bodyGrad.addColorStop(0.45, '#dc2626');
+        bodyGrad.addColorStop(1, '#7f1d1d');
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = '#450a0a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-w * 0.34, -h * 0.12, w * 0.72, h * 0.36, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fillRect(-w * 0.12, -h * 0.26, w * 0.3, h * 0.16);
+
+        [-w * 0.2, w * 0.24].forEach(wx => {
+          ctx.fillStyle = '#09090b';
+          ctx.beginPath();
+          ctx.arc(wx, h * 0.24, h * 0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#a1a1aa';
+          ctx.beginPath();
+          ctx.arc(wx, h * 0.24, h * 0.065, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      },
+
+      _drawBaseLeaves(ctx, r, color1 = '#4ade80', color2 = '#15803d') {
+        const grad = ctx.createRadialGradient(0, r * 0.65, 2, 0, r * 0.65, r * 0.9);
+        grad.addColorStop(0, color1);
+        grad.addColorStop(1, color2);
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 2;
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.ellipse(dir * r * 0.34, r * 0.68, r * 0.38, r * 0.17, dir * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      },
+
+      _drawEye(ctx, x, y, rad, angry = false) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = angry ? '#dc2626' : '#09090b';
+        ctx.beginPath();
+        ctx.arc(x + rad * 0.22, y, rad * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x + rad * 0.38, y - rad * 0.26, rad * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (angry) {
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(x - rad, y - rad * 0.95);
+          ctx.lineTo(x + rad, y - rad * 0.45);
+          ctx.stroke();
+        }
+      },
+
+      drawPlant(ctx, rawType, x, y, w, h, hp = 100, maxHp = 100, pState = {}) {
+        const type = this.norm(rawType);
+        const t = performance.now() / 1000;
+        const sway = Math.sin(t * 3.1 + x * 0.05) * 3;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const r = Math.min(w, h) * 0.43;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.78, r * 0.68, r * 0.21, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (type === 'sunflower') {
+          this._drawBaseLeaves(ctx, r);
+          ctx.strokeStyle = '#16a34a';
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.65);
+          ctx.quadraticCurveTo(sway * 0.5, r * 0.1, sway, -r * 0.15);
+          ctx.stroke();
+
+          ctx.translate(sway, -r * 0.18);
+          for (let i = 0; i < 18; i++) {
+            ctx.save();
+            ctx.rotate((i * Math.PI) / 9 + Math.sin(t * 2) * 0.04);
+            const pGrad = ctx.createLinearGradient(0, 0, 0, -r * 0.8);
+            pGrad.addColorStop(0, '#f59e0b');
+            pGrad.addColorStop(0.5, '#facc15');
+            pGrad.addColorStop(1, '#fef08a');
+            ctx.fillStyle = pGrad;
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.ellipse(0, -r * 0.52, r * 0.13, r * 0.31, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const faceGrad = ctx.createRadialGradient(-4, -4, 3, 0, 0, r * 0.45);
+          faceGrad.addColorStop(0, '#a16207');
+          faceGrad.addColorStop(1, '#451a03');
+          ctx.fillStyle = faceGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#290f02';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Рум'янець
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.38)';
+          ctx.beginPath();
+          ctx.arc(-r * 0.22, r * 0.05, r * 0.08, 0, Math.PI * 2);
+          ctx.arc(r * 0.22, r * 0.05, r * 0.08, 0, Math.PI * 2);
+          ctx.fill();
+
+          this._drawEye(ctx, -r * 0.14, -r * 0.06, r * 0.095);
+          this._drawEye(ctx, r * 0.14, -r * 0.06, r * 0.095);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, r * 0.05, r * 0.18, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+        }
+
+        else if (type === 'peashooter' || type === 'snowpea' || type === 'repeater') {
+          const isIce = type === 'snowpea';
+          const isRep = type === 'repeater';
+          const cMain = isIce ? '#38bdf8' : (isRep ? '#22c55e' : '#4ade80');
+          const cDark = isIce ? '#0284c7' : (isRep ? '#15803d' : '#16a34a');
+
+          this._drawBaseLeaves(ctx, r, cMain, cDark);
+          ctx.strokeStyle = cDark;
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.65);
+          ctx.quadraticCurveTo(-3, r * 0.1, sway, -r * 0.2);
+          ctx.stroke();
+
+          ctx.translate(sway, -r * 0.25);
+
+          ctx.fillStyle = isIce ? '#bae6fd' : cDark;
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.46, -r * 0.08, r * 0.23, r * 0.1, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+          if (isRep || isIce) {
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.42, -r * 0.25, r * 0.23, r * 0.09, -0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const hGrad = ctx.createRadialGradient(-r * 0.1, -r * 0.15, 4, 0, 0, r * 0.56);
+          hGrad.addColorStop(0, isIce ? '#e0f2fe' : '#bbf7d0');
+          hGrad.addColorStop(0.6, cMain);
+          hGrad.addColorStop(1, cDark);
+          ctx.fillStyle = hGrad;
+          ctx.strokeStyle = isIce ? '#0c4a6e' : '#052e16';
+          ctx.lineWidth = 2;
+
+          ctx.beginPath();
+          ctx.roundRect(r * 0.1, -r * 0.18, r * 0.54, r * 0.35, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(r * 0.64, -r * 0.01, r * 0.13, r * 0.23, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#052e16';
+          ctx.beginPath();
+          ctx.ellipse(r * 0.65, -r * 0.01, r * 0.075, r * 0.15, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = hGrad;
+          ctx.beginPath();
+          ctx.arc(-r * 0.05, -r * 0.04, r * 0.39, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Блік на голові
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.16, -r * 0.22, r * 0.12, r * 0.06, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          this._drawEye(ctx, r * 0.08, -r * 0.14, r * 0.115, isRep);
+        }
+
+        else if (type === 'wallnut') {
+          const ratio = hp / Math.max(1, maxHp);
+          const nGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.25, 5, 0, 0, r * 0.85);
+          nGrad.addColorStop(0, '#facc15');
+          nGrad.addColorStop(0.55, '#b45309');
+          nGrad.addColorStop(1, '#78350f');
+
+          ctx.fillStyle = nGrad;
+          ctx.strokeStyle = '#451a03';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, r * 0.05, r * 0.56, r * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(69, 26, 3, 0.32)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.2, -r * 0.55);
+          ctx.quadraticCurveTo(-r * 0.35, 0, -r * 0.15, r * 0.65);
+          ctx.moveTo(r * 0.22, -r * 0.55);
+          ctx.quadraticCurveTo(r * 0.35, 0, r * 0.18, r * 0.65);
+          ctx.stroke();
+
+          this._drawEye(ctx, -r * 0.18, -r * 0.15, r * 0.135);
+          this._drawEye(ctx, r * 0.18, -r * 0.15, r * 0.135);
+
+          if (ratio < 0.66) {
+            ctx.strokeStyle = '#290f02';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.1, -r * 0.62);
+            ctx.lineTo(0, -r * 0.42);
+            ctx.lineTo(-r * 0.12, -r * 0.3);
+            ctx.stroke();
+          }
+          if (ratio < 0.33) {
+            ctx.beginPath();
+            ctx.moveTo(r * 0.25, r * 0.1);
+            ctx.lineTo(r * 0.08, r * 0.25);
+            ctx.lineTo(r * 0.22, r * 0.42);
+            ctx.stroke();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(-r * 0.26, r * 0.04, r * 0.065, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        else if (type === 'potatomine') {
+          const armed = pState.armed !== false;
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.ellipse(0, r * 0.55, r * 0.68, r * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (armed) {
+            const pGrad = ctx.createRadialGradient(-5, r * 0.1, 4, 0, r * 0.25, r * 0.55);
+            pGrad.addColorStop(0, '#fde68a');
+            pGrad.addColorStop(0.6, '#d97706');
+            pGrad.addColorStop(1, '#92400e');
+            ctx.fillStyle = pGrad;
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, r * 0.28, r * 0.48, r * 0.38, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            this._drawEye(ctx, -r * 0.15, r * 0.22, r * 0.1);
+            this._drawEye(ctx, r * 0.15, r * 0.22, r * 0.1);
+          }
+
+          ctx.strokeStyle = '#52525b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, armed ? -r * 0.08 : r * 0.4);
+          ctx.lineTo(0, armed ? -r * 0.35 : r * 0.1);
+          ctx.stroke();
+
+          const pulse = 0.5 + 0.5 * Math.sin(t * 10);
+          ctx.fillStyle = `rgba(239, 68, 68, ${0.5 + pulse * 0.5})`;
+          ctx.beginPath();
+          ctx.arc(0, armed ? -r * 0.38 : r * 0.08, r * 0.11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        else if (type === 'cherrybomb') {
+          const swell = 1 + (pState.fuseTimer || 0) * 0.4;
+          ctx.scale(swell, swell);
+          const drawCherry = (ox, oy) => {
+            const cGrad = ctx.createRadialGradient(ox - 5, oy - 6, 2, ox, oy, r * 0.42);
+            cGrad.addColorStop(0, '#fca5a5');
+            cGrad.addColorStop(0.35, '#dc2626');
+            cGrad.addColorStop(1, '#7f1d1d');
+            ctx.fillStyle = cGrad;
+            ctx.strokeStyle = '#450a0a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(ox, oy, r * 0.38, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            this._drawEye(ctx, ox - r * 0.11, oy - r * 0.04, r * 0.08, true);
+            this._drawEye(ctx, ox + r * 0.11, oy - r * 0.04, r * 0.08, true);
+          };
+          ctx.strokeStyle = '#15803d';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.28, r * 0.1);
+          ctx.quadraticCurveTo(-r * 0.1, -r * 0.55, r * 0.1, -r * 0.65);
+          ctx.moveTo(r * 0.28, r * 0.18);
+          ctx.quadraticCurveTo(r * 0.25, -r * 0.4, r * 0.1, -r * 0.65);
+          ctx.stroke();
+
+          drawCherry(-r * 0.28, r * 0.25);
+          drawCherry(r * 0.28, r * 0.32);
+        }
+
+        else if (type === 'chomper') {
+          this._drawBaseLeaves(ctx, r);
+          ctx.strokeStyle = '#15803d';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.65);
+          ctx.lineTo(-r * 0.1, -r * 0.1);
+          ctx.stroke();
+
+          const chewing = (pState.chewTimer || 0) > 0;
+          const mGrad = ctx.createRadialGradient(-r * 0.1, -r * 0.25, 4, 0, -r * 0.2, r * 0.6);
+          mGrad.addColorStop(0, '#c084fc');
+          mGrad.addColorStop(0.6, '#7e22ce');
+          mGrad.addColorStop(1, '#3b0764');
+          ctx.fillStyle = mGrad;
+          ctx.strokeStyle = '#2e1065';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.22, r * 0.48, chewing ? 0 : 0.35, chewing ? Math.PI * 2 : Math.PI * 2 - 0.35);
+          ctx.lineTo(0, -r * 0.22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          if (!chewing) {
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 4; i++) {
+              const tx = r * 0.12 + i * (r * 0.09);
+              ctx.beginPath();
+              ctx.moveTo(tx, -r * 0.36);
+              ctx.lineTo(tx + 4, -r * 0.24);
+              ctx.lineTo(tx + 8, -r * 0.34);
+              ctx.fill();
+            }
+          } else {
+            ctx.fillStyle = '#f0abfc';
+            ctx.font = 'bold 11px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillText('Жує...', 0, -r * 0.78);
+          }
+        }
+
+        ctx.restore();
+      },
+
+      drawZombie(ctx, rawType, x, y, w, h, hp = 100, maxHp = 100, zState = {}) {
+        const type = this.norm(rawType);
+        const t = performance.now() / 1000;
+        const walk = Math.sin(t * 5 + y * 0.1) * 4;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const scale = type === 'gargantuar' ? 1.38 : (type === 'imp' ? 0.72 : 1.0);
+        const r = Math.min(w, h) * 0.42 * scale;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // ЗОМБІ-МІШЕНЬ (Target Zombie у класичному PvZ 1 Versus Mode!)
+        if (type === 'target') {
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath();
+          ctx.ellipse(0, r * 0.85, r * 0.6, r * 0.18, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ноги та тіло зомбі за мішенню
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-r * 0.2, r * 0.3, r * 0.16, r * 0.5);
+          ctx.fillRect(r * 0.06, r * 0.3, r * 0.16, r * 0.5);
+
+          ctx.fillStyle = '#5c4033';
+          ctx.beginPath();
+          ctx.roundRect(-r * 0.28, -r * 0.2, r * 0.56, r * 0.55, 6);
+          ctx.fill();
+
+          // Голова зомбі над мішенню
+          const headY = -r * 0.52 + Math.sin(t * 3) * 2;
+          ctx.fillStyle = zState.hitFlash > 0 ? '#ffffff' : '#84a98c';
+          ctx.strokeStyle = '#1b4332';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, headY, r * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          this._drawEye(ctx, -r * 0.12, headY - r * 0.04, r * 0.085);
+          this._drawEye(ctx, r * 0.06, headY - r * 0.04, r * 0.07);
+
+          // Велика червоно-біла дерев'яна мішень у руках!
+          const boardY = r * 0.06;
+          ctx.fillStyle = zState.hitFlash > 0 ? '#fee2e2' : '#dc2626';
+          ctx.strokeStyle = '#450a0a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(-r * 0.1, boardY, r * 0.56, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-r * 0.1, boardY, r * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(-r * 0.1, boardY, r * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(-r * 0.1, boardY, r * 0.07, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (hp < maxHp) {
+            drawHpBar(0, headY - r * 0.55, r * 1.15, hp / maxHp, '#ef4444');
+          }
+          ctx.restore();
+          return;
+        }
+
+        // Надгробок
+        if (type === 'gravestone') {
+          const gGrad = ctx.createLinearGradient(-r * 0.5, -r * 0.7, r * 0.5, r * 0.7);
+          gGrad.addColorStop(0, zState.hitFlash > 0 ? '#e4e4e7' : '#a1a1aa');
+          gGrad.addColorStop(1, '#3f3f46');
+          ctx.fillStyle = gGrad;
+          ctx.strokeStyle = '#18181b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.25, r * 0.52, Math.PI, 0);
+          ctx.lineTo(r * 0.52, r * 0.75);
+          ctx.lineTo(-r * 0.52, r * 0.75);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Мох біля основи могили
+          ctx.fillStyle = '#4d7c0f';
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.25, r * 0.7, r * 0.22, r * 0.1, 0, 0, Math.PI * 2);
+          ctx.ellipse(r * 0.28, r * 0.72, r * 0.2, r * 0.09, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#27272a';
+          ctx.font = `bold ${Math.round(r * 0.26)}px serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('R.I.P', 0, r * 0.05);
+
+          if (hp < maxHp) {
+            drawHpBar(0, -r * 0.85, r * 1.0, hp / maxHp, '#a855f7');
+          }
+          ctx.restore();
+          return;
+        }
+
+        // Тінь під ногами
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.85, r * 0.55, r * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ноги
+        ctx.fillStyle = type === 'gargantuar' ? '#1e3a8a' : '#1e293b';
+        ctx.fillRect(-r * 0.24, r * 0.25, r * 0.18, r * 0.55 + walk * 0.5);
+        ctx.fillRect(r * 0.06, r * 0.25, r * 0.18, r * 0.55 - walk * 0.5);
+
+        // Тулуб
+        let coatColor = '#5c4033';
+        if (type === 'newspaper') coatColor = '#e4e4e7';
+        else if (type === 'polevault') coatColor = '#dc2626';
+        else if (type === 'gargantuar') coatColor = '#84a98c';
+
+        ctx.fillStyle = zState.hitFlash > 0 ? '#ffffff' : coatColor;
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.34, -r * 0.25, r * 0.68, r * 0.58, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Червона краватка
+        if (type === 'zombie' || type === 'conehead' || type === 'buckethead') {
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.08, -r * 0.2);
+          ctx.lineTo(r * 0.04, -r * 0.2);
+          ctx.lineTo(0, r * 0.18);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Витягнуті руки
+        ctx.fillStyle = coatColor;
+        ctx.fillRect(-r * 0.65, -r * 0.16 + walk * 0.4, r * 0.45, r * 0.16);
+        ctx.fillStyle = '#84a98c';
+        ctx.beginPath();
+        ctx.arc(-r * 0.68, -r * 0.08 + walk * 0.4, r * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Голова зомбі
+        const headY = -r * 0.48 + Math.abs(walk) * 0.2;
+        const hGrad = ctx.createRadialGradient(-r * 0.1, headY - 5, 3, 0, headY, r * 0.36);
+        hGrad.addColorStop(0, zState.hitFlash > 0 ? '#ffffff' : '#a3b18a');
+        hGrad.addColorStop(1, zState.hitFlash > 0 ? '#e4e4e7' : '#588157');
+        ctx.fillStyle = hGrad;
+        ctx.strokeStyle = '#1b4332';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-r * 0.04, headY, r * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const isAngry = zState.enraged || (type === 'newspaper' && (zState.armor !== undefined ? zState.armor <= 0 : hp < maxHp * 0.6));
+        this._drawEye(ctx, -r * 0.18, headY - r * 0.05, r * 0.095, isAngry);
+        this._drawEye(ctx, -r * 0.02, headY - r * 0.04, r * 0.075, isAngry);
+
+        const hasArmor = zState.armor !== undefined ? zState.armor > 0 : true;
+
+        if (type === 'conehead' && hasArmor) {
+          const cGrad = ctx.createLinearGradient(-r * 0.25, headY - r * 0.9, r * 0.25, headY - r * 0.2);
+          cGrad.addColorStop(0, '#fb923c');
+          cGrad.addColorStop(1, '#c2410c');
+          ctx.fillStyle = cGrad;
+          ctx.strokeStyle = '#431407';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, headY - r * 0.88);
+          ctx.lineTo(-r * 0.34, headY - r * 0.2);
+          ctx.lineTo(r * 0.3, headY - r * 0.2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        if (type === 'buckethead' && hasArmor) {
+          const bGrad = ctx.createLinearGradient(-r * 0.32, 0, r * 0.32, 0);
+          bGrad.addColorStop(0, '#71717a');
+          bGrad.addColorStop(0.35, '#f4f4f5');
+          bGrad.addColorStop(1, '#3f3f46');
+          ctx.fillStyle = bGrad;
+          ctx.strokeStyle = '#18181b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.26, headY - r * 0.72);
+          ctx.lineTo(r * 0.22, headY - r * 0.72);
+          ctx.lineTo(r * 0.32, headY - r * 0.16);
+          ctx.lineTo(-r * 0.34, headY - r * 0.16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        if (type === 'newspaper' && hasArmor) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2;
+          ctx.fillRect(-r * 0.72, -r * 0.32, r * 0.42, r * 0.55);
+          ctx.strokeRect(-r * 0.72, -r * 0.32, r * 0.42, r * 0.55);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(-r * 0.66, -r * 0.24, r * 0.3, r * 0.08);
+          ctx.fillRect(-r * 0.66, -r * 0.1, r * 0.3, r * 0.04);
+          ctx.fillRect(-r * 0.66, -r * 0.02, r * 0.25, r * 0.04);
+        }
+
+        if (type === 'polevault' && (zState.hasPole !== undefined ? zState.hasPole : !zState.vaulted)) {
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.85, r * 0.45);
+          ctx.lineTo(r * 0.55, -r * 0.35);
+          ctx.stroke();
+        }
+
+        if (type === 'gargantuar') {
+          ctx.save();
+          ctx.translate(-r * 0.45, -r * 0.1);
+          ctx.rotate(-0.45);
+          ctx.fillStyle = '#78350f';
+          ctx.strokeStyle = '#290f02';
+          ctx.lineWidth = 2;
+          ctx.fillRect(-r * 0.12, -r * 0.9, r * 0.24, r * 1.4);
+          ctx.strokeRect(-r * 0.12, -r * 0.9, r * 0.24, r * 1.4);
+          ctx.restore();
+
+          if (hp > maxHp * 0.5) {
+            ctx.fillStyle = '#84a98c';
+            ctx.beginPath();
+            ctx.arc(r * 0.38, -r * 0.35, r * 0.18, 0, Math.PI * 2);
+            ctx.fill();
+            this._drawEye(ctx, r * 0.32, -r * 0.38, r * 0.05);
+          }
+        }
+
+        if (zState.chillTimer > 0) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.1, r * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const curTotal = hp + (zState.armor || 0);
+        const maxTotal = maxHp + (zState.maxArmor || 0);
+        if (curTotal < maxTotal) {
+          drawHpBar(0, headY - r * 0.95, r * 1.1, curTotal / maxTotal, (zState.armor || 0) > 0 ? '#f59e0b' : '#ef4444');
+        }
+
+        ctx.restore();
+      }
+    };
+
+    function drawHpBar(x, y, w, ratio, color) {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      ctx.fillStyle = 'rgba(0,0,0,0.68)';
+      ctx.fillRect(x - w / 2, y, w, 5);
+      ctx.fillStyle = color;
+      ctx.fillRect(x - w / 2 + 0.5, y + 0.5, (w - 1) * clamped, 4);
+    }
+
+    function drawPickup(pk) {
+      const scale = 1 + Math.sin(pk.pulse) * 0.08;
+      ctx.save();
+      ctx.translate(pk.x, pk.y);
+      ctx.scale(scale, scale);
+
+      if (pk.kind === 'sun') {
+        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+        grad.addColorStop(0.5, 'rgba(250, 204, 21, 0.55)');
+        grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '18px Nunito';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('☀️', 0, 1);
+      } else {
+        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
+        grad.addColorStop(0, 'rgba(245, 208, 254, 0.95)');
+        grad.addColorStop(0.5, 'rgba(192, 132, 252, 0.55)');
+        grad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e879f9';
+        ctx.strokeStyle = '#701a75';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '18px Nunito';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🧠', 0, 1);
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      const { width, height, houseW, streetW, gridX, gridY, cellW, cellH } = state.layout;
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.fillStyle = '#244016';
+      ctx.fillRect(0, 0, width, height);
+
+      PvZTextures.drawLawn(ctx, gridX, gridY, cellW, cellH, ROWS, COLS);
+      PvZTextures.drawHouse(ctx, houseW, height, gridY, cellH);
+      PvZTextures.drawStreet(ctx, gridX + cellW * COLS, streetW, height);
+
+      const canControlZombies = (state.mode === '2P') || (state.mode === 'ONLINE' && net.mySide === 'zombies');
+      if (state.running && canControlZombies) {
+        const targetY = gridY + state.p2TargetRow * cellH;
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.14)';
+        ctx.fillRect(gridX, targetY, cellW * COLS + streetW, cellH);
+
+        const markerX = gridX + cellW * COLS + 18;
+        const markerY = targetY + cellH * 0.5;
+        ctx.save();
+        ctx.fillStyle = '#c084fc';
+        ctx.strokeStyle = '#3b0764';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(markerX - 10, markerY);
+        ctx.lineTo(markerX + 14, markerY - 14);
+        ctx.lineTo(markerX + 14, markerY + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 11px Nunito';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Ряд ${state.p2TargetRow + 1}`, markerX + 26, markerY + 4);
+        ctx.restore();
+      }
+
+      if (state.running && state.mouse.inside && state.mouse.row >= 0 && state.mouse.row < ROWS && state.mouse.col >= 0 && state.mouse.col < COLS) {
+        const gx = gridX + state.mouse.col * cellW;
+        const gy = gridY + state.mouse.row * cellH;
+        if (state.selectedPlant) {
+          ctx.strokeStyle = state.selectedPlant === 'shovel' ? '#f87171' : '#fde047';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(gx + 3, gy + 3, cellW - 6, cellH - 6);
+          ctx.fillStyle = state.selectedPlant === 'shovel' ? 'rgba(248,113,113,0.22)' : 'rgba(253,224,71,0.2)';
+          ctx.fillRect(gx + 3, gy + 3, cellW - 6, cellH - 6);
+        } else if (state.selectedZombie && state.mouse.col >= 6) {
+          ctx.strokeStyle = '#d8b4fe';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(gx + 3, gy + 3, cellW - 6, cellH - 6);
+          ctx.fillStyle = 'rgba(216,180,254,0.22)';
+          ctx.fillRect(gx + 3, gy + 3, cellW - 6, cellH - 6);
+        }
+      }
+
+      state.mowers.forEach(m => {
+        if (m.used) return;
+        const my = gridY + (m.row + 0.5) * cellH;
+        PvZTextures.drawMower(ctx, m.x - 24, my - 22, 48, 44);
+      });
+
+      for (let r = 0; r < ROWS; r++) {
+        if (!state.grid[r]) continue;
+        for (let c = 0; c < COLS; c++) {
+          const plant = state.grid[r][c];
+          if (!plant) continue;
+          const px = gridX + (c + 0.5) * cellW;
+          const py = gridY + (r + 0.5) * cellH;
+          PvZTextures.drawPlant(
+            ctx, plant.type,
+            px - cellW / 2 - (plant.recoil || 0), py - cellH / 2,
+            cellW, cellH, plant.hp, plant.maxHp,
+            { ...plant, armed: (plant.armedTimer || 0) >= 6.0 }
+          );
+        }
+      }
+
+      const sortedZombies = [...state.zombies].sort((a, b) => (a.row - b.row) || (a.x - b.x));
+      sortedZombies.forEach(z => {
+        const zy = gridY + (z.row + 0.5) * cellH;
+        const jumpY = z.vaultingTimer > 0 ? -Math.sin((z.vaultingTimer / 0.55) * Math.PI) * 34 : 0;
+        PvZTextures.drawZombie(ctx, z.type, z.x - cellW / 2, zy - cellH / 2 + jumpY, cellW, cellH, z.hp, z.maxHp, z);
+      });
+
+      state.projectiles.forEach(pr => {
+        const py = gridY + (pr.row + 0.5) * cellH - 8;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pr.x, py, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = pr.type === 'ice' ? '#38bdf8' : '#4ade80';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = pr.type === 'ice' ? '#0369a1' : '#14532d';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(pr.x - 2.5, py - 2.5, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.droppedHats.forEach(h => {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(h.rot);
+        ctx.globalAlpha = Math.min(1, h.life * 1.5);
+        if (h.kind === 'cone') {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(-10, 8);
+          ctx.lineTo(10, 8);
+          ctx.lineTo(0, -14);
+          ctx.closePath();
+          ctx.fill();
+        } else if (h.kind === 'bucket') {
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillRect(-10, -10, 20, 18);
+        } else {
+          ctx.fillStyle = '#f3f4f6';
+          ctx.fillRect(-12, -8, 24, 16);
+        }
+        ctx.restore();
+      });
+
+      state.particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.pickups.forEach(pk => drawPickup(pk));
+
+      state.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life * 1.3);
+        ctx.font = `900 ${ft.size}px Nunito`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 12. КЕРУВАННЯ МИШЕЮ ТА КЛАВІАТУРОЮ
+    // =========================================================================
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      const pos = getCanvasCoords(e);
+      state.mouse.x = pos.x;
+      state.mouse.y = pos.y;
+      state.mouse.inside = true;
+      state.mouse.col = Math.floor((pos.x - state.layout.gridX) / state.layout.cellW);
+      state.mouse.row = Math.floor((pos.y - state.layout.gridY) / state.layout.cellH);
+    });
+
+    canvas.addEventListener('mouseleave', () => { state.mouse.inside = false; });
+
+    function handleBoardClick(x, y) {
+      sfx.init();
+      if (!state.running || state.paused) return;
+
+      for (let i = state.pickups.length - 1; i >= 0; i--) {
+        const pk = state.pickups[i];
+        if (state.mode === 'ONLINE') {
+          if (net.mySide === 'plants' && pk.kind !== 'sun') continue;
+          if (net.mySide === 'zombies' && pk.kind !== 'brain') continue;
+        }
+        const dist = Math.hypot(pk.x - x, pk.y - y);
+        if (dist <= 34) {
+          collectPickup(pk);
+          if (state.mode !== 'ONLINE' || net.isHost) {
+            state.pickups.splice(i, 1);
+          }
+          return;
+        }
+      }
+
+      const col = Math.floor((x - state.layout.gridX) / state.layout.cellW);
+      const row = Math.floor((y - state.layout.gridY) / state.layout.cellH);
+
+      if (state.selectedPlant) {
+        tryPlantAt(row, col);
+        return;
+      }
+
+      if (state.selectedZombie && row >= 0 && row < ROWS) {
+        if (col >= 6) {
+          trySpawnZombie(state.selectedZombie, row, col <= 8 ? col : 8);
+          state.selectedZombie = null;
+          updateCardSelectionUI();
+        } else {
+          addFloatingText(x, y, 'Зомбі ставляться справа!', '#e879f9', 15);
+        }
+      }
+    }
+
+    canvas.addEventListener('click', e => {
+      const pos = getCanvasCoords(e);
+      handleBoardClick(pos.x, pos.y);
+    });
+
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const pos = getCanvasCoords(e);
+      handleBoardClick(pos.x, pos.y);
+    }, { passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (!state.running || state.paused) return;
+      if (state.mode === 'ONLINE' && net.mySide !== 'zombies') return;
+      sfx.init();
+
+      const key = e.key.toLowerCase();
+
+      if (e.key === 'ArrowUp' || key === 'w' || key === 'ц') {
+        e.preventDefault();
+        state.p2TargetRow = (state.p2TargetRow - 1 + ROWS) % ROWS;
+        return;
+      }
+      if (e.key === 'ArrowDown' || key === 's' || key === 'і' || key === 'ы') {
+        e.preventDefault();
+        state.p2TargetRow = (state.p2TargetRow + 1) % ROWS;
+        return;
+      }
+
+      if (key === 'b' || key === 'и' || e.key === 'Shift') {
+        if (state.mode === 'ONLINE' && !net.isHost) {
+          sendNetAction({ action: 'collectAllBrains' });
+          return;
+        }
+        for (let i = state.pickups.length - 1; i >= 0; i--) {
+          if (state.pickups[i].kind === 'brain') {
+            collectPickup(state.pickups[i]);
+            state.pickups.splice(i, 1);
+          }
+        }
+        return;
+      }
+
+      if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        const zDef = ZOMBIE_TYPES[idx];
+        if (zDef) {
+          trySpawnZombie(zDef.id, state.p2TargetRow);
+        }
+      }
+
+      if (e.key === 'Escape') {
+        state.selectedPlant = null;
+        state.selectedZombie = null;
+        updateCardSelectionUI();
+      }
+    });
+
+    // =========================================================================
+    // 13. КНОПКИ МЕНЮ, РЕЖИМІВ ТА ОНЛАЙН-КІМНАТИ
+    // =========================================================================
+    function switchModeTab(newMode) {
+      state.mode = newMode;
+      const btn2P = document.getElementById('select2PBtn');
+      const btnOn = document.getElementById('selectOnlineBtn');
+      const btn1P = document.getElementById('select1PBtn');
+      const activeClass = 'mode-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-lime-600 text-white shadow cursor-pointer border-2 border-lime-400';
+      const inactiveClass = 'mode-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-black/45 text-amber-100 hover:bg-black/65 cursor-pointer border-2 border-amber-800';
+
+      btn2P.className = newMode === '2P' ? activeClass : inactiveClass;
+      btnOn.className = newMode === 'ONLINE' ? 'mode-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-purple-600 text-white shadow cursor-pointer border-2 border-purple-400' : inactiveClass;
+      btn1P.className = newMode === '1P' ? activeClass : inactiveClass;
+
+      document.getElementById('onlineLobbyBox').classList.toggle('hidden', newMode !== 'ONLINE');
+      document.getElementById('localControlsBox').classList.toggle('hidden', newMode === 'ONLINE');
+    }
+
+    document.getElementById('select2PBtn').addEventListener('click', () => switchModeTab('2P'));
+    document.getElementById('selectOnlineBtn').addEventListener('click', () => switchModeTab('ONLINE'));
+    document.getElementById('select1PBtn').addEventListener('click', () => switchModeTab('1P'));
+
+    document.getElementById('ruleTargetsBtn').addEventListener('click', () => {
+      state.winRule = 'targets';
+      document.getElementById('ruleTargetsBtn').className = 'px-3 py-1 rounded-lg font-extrabold text-xs bg-amber-600 text-white shadow cursor-pointer';
+      document.getElementById('ruleEndlessBtn').className = 'px-3 py-1 rounded-lg font-extrabold text-xs text-amber-200 hover:bg-amber-900/50 cursor-pointer';
+    });
+
+    document.getElementById('ruleEndlessBtn').addEventListener('click', () => {
+      state.winRule = 'endless';
+      document.getElementById('ruleEndlessBtn').className = 'px-3 py-1 rounded-lg font-extrabold text-xs bg-amber-600 text-white shadow cursor-pointer';
+      document.getElementById('ruleTargetsBtn').className = 'px-3 py-1 rounded-lg font-extrabold text-xs text-amber-200 hover:bg-amber-900/50 cursor-pointer';
+    });
+
+    document.getElementById('hostSidePlantsBtn').addEventListener('click', () => {
+      net.mySide = 'plants';
+      document.getElementById('hostSidePlantsBtn').className = 'px-2.5 py-1 rounded-lg bg-lime-600 text-white font-extrabold cursor-pointer';
+      document.getElementById('hostSideZombiesBtn').className = 'px-2.5 py-1 rounded-lg bg-stone-700 text-purple-200 font-extrabold cursor-pointer';
+    });
+
+    document.getElementById('hostSideZombiesBtn').addEventListener('click', () => {
+      net.mySide = 'zombies';
+      document.getElementById('hostSideZombiesBtn').className = 'px-2.5 py-1 rounded-lg bg-purple-600 text-white font-extrabold cursor-pointer';
+      document.getElementById('hostSidePlantsBtn').className = 'px-2.5 py-1 rounded-lg bg-stone-700 text-purple-200 font-extrabold cursor-pointer';
+    });
+
+    document.getElementById('createRoomBtn').addEventListener('click', createOnlineRoom);
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      joinOnlineRoom(document.getElementById('joinCodeInput').value);
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      const baseUrl = window.location.href.split('?')[0];
+      const inviteUrl = `${baseUrl}?room=${net.roomCode}`;
+      const tempInput = document.createElement('input');
+      tempInput.value = inviteUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      document.getElementById('copyFeedback').textContent = '✅ Посилання скопійовано! Надішліть його другу.';
+    });
+
+    document.getElementById('shovelBtn').addEventListener('click', () => {
+      sfx.init();
+      if (!state.running || state.paused) return;
+      if (state.mode === 'ONLINE' && net.mySide !== 'plants') return;
+      state.selectedZombie = null;
+      state.selectedPlant = state.selectedPlant === 'shovel' ? null : 'shovel';
+      updateCardSelectionUI();
+    });
+
+    document.getElementById('startGameBtn').addEventListener('click', () => startMatch(false));
+    document.getElementById('playAgainBtn').addEventListener('click', () => startMatch(false));
+
+    document.getElementById('backToMenuBtn').addEventListener('click', () => {
+      state.running = false;
+      document.getElementById('gameOverModal').classList.add('hidden');
+      document.getElementById('startModal').classList.remove('hidden');
+    });
+
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      state.running = false;
+      document.getElementById('startModal').classList.remove('hidden');
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      sfx.muted = !sfx.muted;
+      document.getElementById('soundToggleBtn').textContent = sfx.muted ? '🔇' : '🔊';
+    });
+
+    document.getElementById('helpBtn').addEventListener('click', () => {
+      if (state.running && state.mode !== 'ONLINE') state.paused = true;
+      document.getElementById('helpModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeHelpBtn').addEventListener('click', () => {
+      document.getElementById('helpModal').classList.add('hidden');
+      state.paused = false;
+    });
+
+    // Автоматичне підключення, якщо друг перейшов за посиланням ?room=XXXX
+    function checkInviteUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        switchModeTab('ONLINE');
+        document.getElementById('joinCodeInput').value = roomParam;
+        joinOnlineRoom(roomParam);
+      }
+    }
+
+    // =========================================================================
+    // 14. СТАРТ АНІМАЦІЙНОГО ЦИКЛУ
+    // =========================================================================
+    let lastTimestamp = 0;
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    buildHUD();
+    resizeCanvas();
+    updateCardSelectionUI();
+    checkInviteUrl();
+    // =========================================================================
+    // MOBILE & TOUCH CONTROLS MODULE
+    // =========================================================================
+    (function initMobileSupport() {
+      let lastTapTime = 0;
+
+      // 1. Finger drag preview on the lawn before tapping
+      canvas.addEventListener('touchmove', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        e.preventDefault();
+        const pos = getCanvasCoords(e);
+        state.mouse.x = pos.x;
+        state.mouse.y = pos.y;
+        state.mouse.inside = true;
+        state.mouse.col = Math.floor((pos.x - state.layout.gridX) / state.layout.cellW);
+        state.mouse.row = Math.floor((pos.y - state.layout.gridY) / state.layout.cellH);
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', () => {
+        state.mouse.inside = false;
+      });
+
+      // 2. Auto-resize when rotating the phone
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          if (typeof resizeCanvas === 'function') resizeCanvas();
+        }, 180);
+      });
+
+      // 3. Try locking landscape mode on Android when starting a match
+      const startBtn = document.getElementById('startGameBtn');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        });
+      }
+
+      // 4. Enhance board taps for phones (larger pickup hitbox, easy right-side zombie spawn, double-tap collect)
+      const originalHandleBoardClick = handleBoardClick;
+      handleBoardClick = function (x, y) {
+        if (!state.running || state.paused) return;
+
+        const now = Date.now();
+        const isDoubleTap = (now - lastTapTime) < 300;
+        lastTapTime = now;
+
+        // Larger 54px touch radius for Suns & Brains on phones
+        for (let i = state.pickups.length - 1; i >= 0; i--) {
+          const pk = state.pickups[i];
+          if (Math.hypot(pk.x - x, pk.y - y) <= 54) {
+            collectPickup(pk);
+            state.pickups.splice(i, 1);
+            return;
+          }
+        }
+
+        // Double-tap anywhere on touch screens collects all Suns/Brains on the field
+        if (isDoubleTap && window.matchMedia('(pointer: coarse)').matches && state.pickups.length > 0) {
+          for (let i = state.pickups.length - 1; i >= 0; i--) {
+            const pk = state.pickups[i];
+            if (!state.netRole || (state.netRole === 'plants' && pk.kind === 'sun') || (state.netRole === 'zombies' && pk.kind === 'brain')) {
+              collectPickup(pk);
+              state.pickups.splice(i, 1);
+            }
+          }
+          return;
+        }
+
+        // Allow Zombie player on phone to tap anywhere on columns 5..8 OR the right street to spawn
+        const col = Math.floor((x - state.layout.gridX) / state.layout.cellW);
+        const row = Math.floor((y - state.layout.gridY) / state.layout.cellH);
+        if (state.selectedZombie && row >= 0 && row < ROWS && col >= 5) {
+          state.p2TargetRow = row;
+          const clampedCol = Math.min(8, Math.max(6, col));
+          trySpawnZombie(state.selectedZombie, row, clampedCol);
+          state.selectedZombie = null;
+          updateCardSelectionUI();
+          return;
+        }
+
+        originalHandleBoardClick(x, y);
+      };
+    })();
+    
+// =========================================================================
+    // ФОНОВА МУЗИКА (WEB AUDIO API SYNTHESIZER)
+    // =========================================================================
+    (function initBackgroundMusic() {
+      let step = 0;
+      let nextNoteTime = 0;
+      let noiseBuffer = null;
+
+      function getNoiseBuffer(ctx) {
+        if (noiseBuffer) return noiseBuffer;
+        const len = ctx.sampleRate * 0.2;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        noiseBuffer = buf;
+        return buf;
+      }
+
+      // 1. Бас (м'який туба/контрабас грув)
+      function playBass(ctx, freq, time, dur) {
+        if (!freq) return;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(340, time);
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(0.11, time + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(time);
+        osc.stop(time + dur + 0.02);
+      }
+
+      // 2. Мелодія (грайлива маримба / ксилофон)
+      function playMarimba(ctx, freq, time, dur, vol = 0.065) {
+        if (!freq) return;
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, time);
+
+        const overGain = ctx.createGain();
+        overGain.gain.setValueAtTime(0.22, time);
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(vol, time + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+
+        osc.connect(gain);
+        overtone.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(time);
+        overtone.start(time);
+        osc.stop(time + dur + 0.02);
+        overtone.stop(time + dur + 0.02);
+      }
+
+      // 3. Легка перкусія (кік і щітка-хет)
+      function playDrum(ctx, type, time) {
+        if (type === 'kick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(115, time);
+          osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+          gain.gain.setValueAtTime(0.09, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(time);
+          osc.stop(time + 0.13);
+        } else if (type === 'hat') {
+          const src = ctx.createBufferSource();
+          src.buffer = getNoiseBuffer(ctx);
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.setValueAtTime(6500, time);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.022, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(time);
+          src.stop(time + 0.05);
+        }
+      }
+
+      // Ноти (Hz)
+      const N = {
+        D2: 73.42, F2: 87.31, G2: 98.00, A2: 110.00, Bb2: 116.54, C3: 130.81, D3: 146.83,
+        A3: 220.00, Bb3: 233.08, C4: 261.63, Cs4: 277.18, D4: 293.66, E4: 329.63,
+        F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16, C5: 523.25, D5: 587.33
+      };
+
+      // 32-кроковий грув для битви на газоні
+      const BATTLE_BASS = [
+        N.D2, 0, N.A2, 0, N.D2, 0, N.F2, N.G2,
+        N.Bb2, 0, N.F2, 0, N.Bb2, 0, N.A2, 0,
+        N.G2, 0, N.D3, 0, N.G2, 0, N.Bb2, 0,
+        N.A2, 0, N.E4 / 2, 0, N.A2, N.G2, N.F2, N.E4 / 2
+      ];
+
+      const BATTLE_LEAD = [
+        N.D4, 0, N.F4, N.A4, 0, N.G4, N.F4, N.E4,
+        N.D4, 0, N.Bb3, N.D4, 0, N.F4, 0, N.E4,
+        N.G4, 0, N.Bb4, N.A4, 0, N.G4, N.F4, N.E4,
+        N.A4, 0, N.Cs4, N.E4, N.G4, 0, N.F4, N.E4
+      ];
+
+      // Спокійна мелодія для головного меню
+      const MENU_BASS = [
+        N.D2, 0, 0, N.A2, 0, 0, N.F2, 0, 0, N.A2, 0, 0,
+        N.Bb2, 0, 0, N.F2, 0, 0, N.A2, 0, 0, N.Cs4 / 2, 0, 0
+      ];
+
+      const MENU_LEAD = [
+        N.A4, 0, N.F4, N.D4, 0, N.E4, N.F4, 0, N.G4, N.A4, 0, 0,
+        N.Bb4, 0, N.G4, N.D4, 0, N.F4, N.E4, 0, N.Cs4, N.D4, 0, 0
+      ];
+
+      function scheduleStep(ctx, time, isBattle, dangerClose) {
+        const volScale = state.paused ? 0.35 : 1.0;
+
+        if (isBattle) {
+          const i = step % 32;
+          playBass(ctx, BATTLE_BASS[i], time, 0.22);
+          playMarimba(ctx, BATTLE_LEAD[i], time, 0.24, 0.062 * volScale);
+
+          if (i % 4 === 0) playDrum(ctx, 'kick', time);
+          if (i % 2 === 1 || (dangerClose && i % 2 === 0)) playDrum(ctx, 'hat', time);
+        } else {
+          const i = step % 24;
+          playBass(ctx, MENU_BASS[i], time, 0.32);
+          playMarimba(ctx, MENU_LEAD[i], time, 0.34, 0.05 * volScale);
+        }
+      }
+
+      setInterval(() => {
+        if (sfx.muted || document.hidden || !sfx.ctx || sfx.ctx.state !== 'running') return;
+
+        const ctx = sfx.ctx;
+        if (nextNoteTime < ctx.currentTime) {
+          nextNoteTime = ctx.currentTime + 0.05;
+        }
+
+        const isBattle = !!state.running;
+        // Перевіряємо, чи підійшли зомбі близько до будинку (перші 3 колонки)
+        const dangerClose = isBattle && state.zombies.some(
+          z => !z.isGrave && z.x < state.layout.gridX + state.layout.cellW * 3
+        );
+
+        const bpm = isBattle ? (dangerClose ? 144 : 126) : 104;
+        const stepDuration = 60 / bpm / 2; // восьмі ноти
+
+        while (nextNoteTime < ctx.currentTime + 0.16) {
+          scheduleStep(ctx, nextNoteTime, isBattle, dangerClose);
+          nextNoteTime += stepDuration;
+          step++;
+        }
+      }, 60);
+
+      // Розблокування звуку при першому кліку або натисканні клавіші
+      ['pointerdown', 'keydown'].forEach(evt => {
+        window.addEventListener(evt, () => sfx.init(), { once: true });
+      });
+    })();
+
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
