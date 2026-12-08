@@ -248,6 +248,9 @@
         Час бою: <span id="stopwatchDisplay" class="text-white">00:00</span>
       </div>
       <div class="flex items-center gap-1.5 mt-0.5">
+        <button id="chatToggleBtn" title="Чат" class="relative px-1.5 py-0.5 rounded bg-sky-900 hover:bg-sky-800 text-xs text-amber-100 border border-sky-600 cursor-pointer">
+          💬<span id="chatUnreadDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 border border-white"></span>
+        </button>
         <button id="soundToggleBtn" title="Звук" class="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-xs text-amber-100 border border-stone-600">🔊</button>
         <button id="helpBtn" title="Керування та підказки" class="px-2 py-0.5 rounded bg-amber-800 hover:bg-amber-700 text-[11px] font-bold text-amber-100 border border-amber-600">?</button>
         <button id="menuBtn" title="Головне меню" class="px-2 py-0.5 rounded bg-red-900/90 hover:bg-red-800 text-[11px] font-bold text-red-100 border border-red-700">Меню</button>
@@ -275,6 +278,34 @@
       <span><kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">↑</kbd> <kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">↓</kbd> Ряд</span>
       <span><kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">1</kbd>–<kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">7</kbd> Викликати</span>
       <span><kbd class="bg-purple-900/90 px-1.5 py-0.5 rounded border border-purple-400/50">B</kbd> / Клік — Зібрати мізки</span>
+    </div>
+    <!-- INCOMING CHAT TOAST POPUPS (WHEN CHAT IS CLOSED) -->
+    <div id="chatToasts" class="pointer-events-none fixed top-12 left-2 z-[55] flex flex-col gap-1 max-w-[260px]"></div>
+
+    <!-- COMPACT CHAT DRAWER -->
+    <div id="chatDrawer" class="hidden fixed top-12 left-2 z-[60] w-72 sm:w-80 bg-[#1a1410]/95 border-2 border-amber-700 rounded-2xl p-2.5 shadow-2xl flex flex-col gap-1.5 text-amber-100">
+      <div class="flex items-center justify-between border-b border-amber-800/70 pb-1">
+        <span class="text-xs font-black text-amber-300">💬 Чат кімнати</span>
+        <button id="closeChatBtn" type="button" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-xs font-black text-amber-200 cursor-pointer">✕</button>
+      </div>
+
+      <div id="chatMessages" class="h-28 sm:h-36 overflow-y-auto bg-black/45 rounded-xl p-2 space-y-1 text-xs font-bold border border-amber-900/50">
+        <div class="text-amber-200/60 text-[11px] italic">Напишіть повідомлення або оберіть швидку реакцію...</div>
+      </div>
+
+      <!-- Quick 1-tap reactions for mobile -->
+      <div class="flex items-center justify-between gap-1">
+        <button type="button" class="quick-chat-btn flex-1 py-0.5 rounded bg-amber-900/80 hover:bg-amber-800 text-[11px] font-black cursor-pointer" data-msg="GG! 🏆">GG!</button>
+        <button type="button" class="quick-chat-btn flex-1 py-0.5 rounded bg-amber-900/80 hover:bg-amber-800 text-[11px] font-black cursor-pointer" data-msg="Готовий! ⚔️">Готовий</button>
+        <button type="button" class="quick-chat-btn flex-1 py-0.5 rounded bg-amber-900/80 hover:bg-amber-800 text-xs cursor-pointer" data-msg="😂">😂</button>
+        <button type="button" class="quick-chat-btn flex-1 py-0.5 rounded bg-amber-900/80 hover:bg-amber-800 text-xs cursor-pointer" data-msg="😱">😱</button>
+        <button type="button" class="quick-chat-btn flex-1 py-0.5 rounded bg-amber-900/80 hover:bg-amber-800 text-xs cursor-pointer" data-msg="🔥">🔥</button>
+      </div>
+
+      <form id="chatForm" class="flex items-center gap-1.5">
+        <input id="chatInput" type="text" maxlength="100" autocomplete="off" placeholder="Повідомлення..." class="flex-1 min-w-0 px-2.5 py-1 rounded-xl bg-stone-900 border border-amber-700/80 text-white text-xs font-bold focus:outline-none focus:border-lime-400" />
+        <button type="submit" class="px-3 py-1 rounded-xl bg-lime-600 hover:bg-lime-500 text-white text-xs font-black cursor-pointer">➤</button>
+      </form>
     </div>
 
     <!-- MAIN MENU OVERLAY -->
@@ -318,7 +349,10 @@
         <div id="onlineLobbyBox" class="hidden bg-[#1e192b]/95 border-2 border-purple-500/60 rounded-2xl p-4 mb-4 text-left">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-purple-700/50 pb-2">
             <div class="font-black text-purple-300 text-sm sm:text-base">🌐 Швидка онлайн-кімната (WebRTC / PeerJS)</div>
-            <span id="netStatusBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-900/80 text-amber-200">Очікування підключення...</span>
+            <div class="flex items-center gap-2">
+              <button id="lobbyChatBtn" type="button" class="px-2.5 py-0.5 rounded-full bg-sky-700 hover:bg-sky-600 text-xs font-extrabold text-white cursor-pointer">💬 Чат</button>
+              <span id="netStatusBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-900/80 text-amber-200">Очікування підключення...</span>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -786,22 +820,24 @@
 
         if (msg.type === 'action' && net.isHost && state.running) {
           if (msg.action === 'plant') {
-            state.selectedPlant = msg.plantId;
-            tryPlantAt(msg.row, msg.col, true);
+            tryPlantAt(msg.row, msg.col, true, msg.plantId);
           } else if (msg.action === 'shovel') {
-            state.selectedPlant = 'shovel';
-            tryPlantAt(msg.row, msg.col, true);
+            tryPlantAt(msg.row, msg.col, true, 'shovel');
           } else if (msg.action === 'zombie') {
             trySpawnZombie(msg.zombieId, msg.row, msg.customCol, true);
           } else if (msg.action === 'collect') {
-            const pk = state.pickups.find(p => p.id === msg.pickupId);
+            let pk = state.pickups.find(p => p.id === msg.pickupId);
+            if (!pk && msg.kind) {
+              pk = state.pickups.find(p => p.kind === msg.kind && Math.hypot(p.x - msg.x, p.y - msg.y) <= 75);
+            }
             if (pk) {
               collectPickup(pk, true);
-              state.pickups = state.pickups.filter(p => p.id !== msg.pickupId);
+              state.pickups = state.pickups.filter(p => p.id !== pk.id);
             }
-          } else if (msg.action === 'collectAllBrains') {
+          } else if (msg.action === 'collectAll' || msg.action === 'collectAllBrains') {
+            const targetKind = msg.kind || 'brain';
             for (let i = state.pickups.length - 1; i >= 0; i--) {
-              if (state.pickups[i].kind === 'brain') {
+              if (state.pickups[i].kind === targetKind) {
                 collectPickup(state.pickups[i], true);
                 state.pickups.splice(i, 1);
               }
@@ -816,6 +852,10 @@
         if (msg.type === 'gameover' && !net.isHost) {
           state.stats = msg.stats || state.stats;
           endMatch(msg.winner, true);
+        }
+
+        if (msg.type === 'chat' && typeof msg.text === 'string') {
+          receiveChatMessage(msg.sender, msg.text, false);
         }
       });
 
@@ -1252,6 +1292,7 @@
       document.getElementById('gameOverModal').classList.add('hidden');
       document.getElementById('helpModal').classList.add('hidden');
 
+      resizeCanvas();
       updateStopwatchAndTargetsHUD();
       updateCardSelectionUI();
     }
@@ -1305,37 +1346,35 @@
     // =========================================================================
     // 8. ДІЇ ГРАВЦІВ: ПОСАДКА РОСЛИН ТА ВИКЛИК ЗОМБІ
     // =========================================================================
-    function tryPlantAt(row, col, fromNetwork = false) {
+function tryPlantAt(row, col, fromNetwork = false, overridePlantId = null) {
       if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return false;
 
-      if (state.mode === 'ONLINE' && !net.isHost && !fromNetwork) {
-        if (net.mySide !== 'plants') return false;
-        if (state.selectedPlant === 'shovel') {
+      const isRemoteGuest = state.mode === 'ONLINE' && !net.isHost && !fromNetwork;
+      if (isRemoteGuest && net.mySide !== 'plants') return false;
+
+      const activeTool = overridePlantId || state.selectedPlant;
+
+      if (activeTool === 'shovel') {
+        if (!state.grid[row][col]) return false;
+        if (isRemoteGuest) {
           sendNetAction({ action: 'shovel', row, col });
-        } else if (state.selectedPlant) {
-          sendNetAction({ action: 'plant', plantId: state.selectedPlant, row, col });
+          state.selectedPlant = null;
+          sfx.plant();
+          updateCardSelectionUI();
+          return true;
         }
-        state.selectedPlant = null;
+        const cx = state.layout.gridX + (col + 0.5) * state.layout.cellW;
+        const cy = state.layout.gridY + (row + 0.5) * state.layout.cellH;
+        spawnParticles(cx, cy, '#7c4d25', 12);
+        state.grid[row][col] = null;
+        if (!fromNetwork) state.selectedPlant = null;
+        sfx.plant();
+        queueNetSound('plant');
         updateCardSelectionUI();
         return true;
       }
 
-      if (state.selectedPlant === 'shovel') {
-        if (state.grid[row][col]) {
-          const cx = state.layout.gridX + (col + 0.5) * state.layout.cellW;
-          const cy = state.layout.gridY + (row + 0.5) * state.layout.cellH;
-          spawnParticles(cx, cy, '#7c4d25', 12);
-          state.grid[row][col] = null;
-          state.selectedPlant = null;
-          sfx.plant();
-          queueNetSound('plant');
-          updateCardSelectionUI();
-          return true;
-        }
-        return false;
-      }
-
-      const plantDef = PLANT_TYPES.find(p => p.id === state.selectedPlant);
+      const plantDef = PLANT_TYPES.find(p => p.id === activeTool);
       if (!plantDef) return false;
       if (state.grid[row][col] !== null) return false;
       if ((state.plantCooldowns[plantDef.id] || 0) > 0) return false;
@@ -1346,6 +1385,16 @@
       if (blockedByGrave) {
         addFloatingText(cellCenterX, state.layout.gridY + (row + 0.3) * state.layout.cellH, 'Зайнято!', '#f87171');
         return false;
+      }
+
+      if (isRemoteGuest) {
+        sendNetAction({ action: 'plant', plantId: plantDef.id, row, col });
+        state.sun -= plantDef.cost;
+        state.plantCooldowns[plantDef.id] = plantDef.cooldown;
+        state.selectedPlant = null;
+        sfx.plant();
+        updateCardSelectionUI();
+        return true;
       }
 
       state.sun -= plantDef.cost;
@@ -1372,7 +1421,7 @@
       sfx.plant();
       queueNetSound('plant');
 
-      state.selectedPlant = null;
+      if (!fromNetwork) state.selectedPlant = null;
       updateCardSelectionUI();
       return true;
     }
@@ -1380,11 +1429,8 @@
     function trySpawnZombie(zombieId, row, customCol = null, fromNetwork = false) {
       if (row < 0 || row >= ROWS) return false;
 
-      if (state.mode === 'ONLINE' && !net.isHost && !fromNetwork) {
-        if (net.mySide !== 'zombies') return false;
-        sendNetAction({ action: 'zombie', zombieId, row, customCol });
-        return true;
-      }
+      const isRemoteGuest = state.mode === 'ONLINE' && !net.isHost && !fromNetwork;
+      if (isRemoteGuest && net.mySide !== 'zombies') return false;
 
       const zDef = ZOMBIE_TYPES.find(z => z.id === zombieId);
       if (!zDef) return false;
@@ -1394,7 +1440,7 @@
       let spawnX = state.layout.gridX + state.layout.cellW * 9.15;
 
       if (zDef.isGrave) {
-        const targetCols = customCol !== null ? [customCol] : [7, 8, 6];
+        const targetCols = customCol !== null ? [...new Set([customCol, 7, 8, 6])] : [7, 8, 6];
         let placedCol = -1;
         for (const c of targetCols) {
           if (c < 6 || c >= COLS) continue;
@@ -1413,43 +1459,18 @@
         }
       }
 
+      if (isRemoteGuest) {
+        sendNetAction({ action: 'zombie', zombieId, row, customCol });
+        state.brains -= zDef.cost;
+        state.zombieCooldowns[zDef.id] = zDef.cooldown;
+        sfx.spawnZombie();
+        updateCardSelectionUI();
+        return true;
+      }
+
       state.brains -= zDef.cost;
       state.zombieCooldowns[zDef.id] = zDef.cooldown;
-      state.stats.zombiesSpawned++;
-
-      const cy = state.layout.gridY + (row + 0.5) * state.layout.cellH;
-
-      state.zombies.push({
-        type: zDef.id,
-        row,
-        x: spawnX,
-        hp: zDef.hp,
-        maxHp: zDef.hp,
-        armor: zDef.armor,
-        maxArmor: zDef.armor,
-        armorType: zDef.armorType || null,
-        speed: zDef.speed,
-        isGrave: !!zDef.isGrave,
-        isTarget: false,
-        graveTimer: 4.5,
-        chillTimer: 0,
-        enraged: false,
-        hasPole: zDef.id === 'polevaulter',
-        vaultingTimer: 0,
-        threwImp: false,
-        smashTimer: 0,
-        eatCooldown: 0,
-        walkPhase: Math.random() * Math.PI * 2,
-        hitFlash: 0
-      });
-
-      spawnParticles(spawnX, cy + 14, zDef.isGrave ? '#6b7280' : '#4a3b32', 12);
-      sfx.spawnZombie();
-      queueNetSound('spawnZombie');
-      updateCardSelectionUI();
-      return true;
     }
-
     // =========================================================================
     // 9. ПІДБОРИ (СОНЦЯ ТА МІЗКИ), ЧАСТИНКИ ТА ПЛАВАЮЧИЙ ТЕКСТ
     // =========================================================================
@@ -1470,21 +1491,21 @@
     }
 
     function collectPickup(pickup, fromNetwork = false) {
-      if (state.mode === 'ONLINE' && !net.isHost && !fromNetwork) {
-        sendNetAction({ action: 'collect', pickupId: pickup.id });
-        return;
+      const isRemoteGuest = state.mode === 'ONLINE' && !net.isHost && !fromNetwork;
+      if (isRemoteGuest) {
+        sendNetAction({ action: 'collect', pickupId: pickup.id, kind: pickup.kind, x: pickup.x, y: pickup.y });
       }
 
       if (pickup.kind === 'sun') {
         state.sun += pickup.value;
         sfx.collectSun();
-        queueNetSound('collectSun');
+        if (!isRemoteGuest && !fromNetwork) queueNetSound('collectSun');
         addFloatingText(pickup.x, pickup.y, `+${pickup.value} ☀️`, '#fde047');
         spawnParticles(pickup.x, pickup.y, '#facc15', 8);
       } else {
         state.brains += pickup.value;
         sfx.collectBrain();
-        queueNetSound('collectBrain');
+        if (!isRemoteGuest && !fromNetwork) queueNetSound('collectBrain');
         addFloatingText(pickup.x, pickup.y, `+${pickup.value} 🧠`, '#f0abfc');
         spawnParticles(pickup.x, pickup.y, '#d946ef', 8);
       }
@@ -5945,12 +5966,15 @@ else if (type === 'chomper') {
       }
 
       if (state.selectedZombie && row >= 0 && row < ROWS) {
-        if (col >= 6) {
-          trySpawnZombie(state.selectedZombie, row, col <= 8 ? col : 8);
+        if (state.selectedZombie === 'gravestone' && col < 6) {
+          addFloatingText(x, y, 'Надгробки ставляться справа!', '#e879f9', 15);
+          return;
+        }
+        const spawnCol = (col >= 6 && col <= 8) ? col : null;
+        if (trySpawnZombie(state.selectedZombie, row, spawnCol)) {
+          state.p2TargetRow = row;
           state.selectedZombie = null;
           updateCardSelectionUI();
-        } else {
-          addFloatingText(x, y, 'Зомбі ставляться справа!', '#e879f9', 15);
         }
       }
     }
@@ -5967,6 +5991,7 @@ else if (type === 'chomper') {
     }, { passive: false });
 
     window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (!state.running || state.paused) return;
       if (state.mode === 'ONLINE' && net.mySide !== 'zombies') return;
       sfx.init();
@@ -6209,9 +6234,13 @@ else if (type === 'chomper') {
         const isDoubleTap = (now - lastTapTime) < 300;
         lastTapTime = now;
 
-        // Larger 54px touch radius for Suns & Brains on phones
+        // Larger 54px touch radius for Suns & Brains on phones (filtered by Online side)
         for (let i = state.pickups.length - 1; i >= 0; i--) {
           const pk = state.pickups[i];
+          if (state.mode === 'ONLINE') {
+            if (net.mySide === 'plants' && pk.kind !== 'sun') continue;
+            if (net.mySide === 'zombies' && pk.kind !== 'brain') continue;
+          }
           if (Math.hypot(pk.x - x, pk.y - y) <= 54) {
             collectPickup(pk);
             state.pickups.splice(i, 1);
@@ -6219,27 +6248,38 @@ else if (type === 'chomper') {
           }
         }
 
-        // Double-tap anywhere on touch screens collects all Suns/Brains on the field
+        // Double-tap anywhere on touch screens collects all of your Suns or Brains
         if (isDoubleTap && window.matchMedia('(pointer: coarse)').matches && state.pickups.length > 0) {
+          const myKind = state.mode === 'ONLINE' ? (net.mySide === 'plants' ? 'sun' : 'brain') : null;
+          if (state.mode === 'ONLINE' && !net.isHost) {
+            sendNetAction({ action: 'collectAll', kind: myKind });
+          }
           for (let i = state.pickups.length - 1; i >= 0; i--) {
             const pk = state.pickups[i];
-            if (!state.netRole || (state.netRole === 'plants' && pk.kind === 'sun') || (state.netRole === 'zombies' && pk.kind === 'brain')) {
-              collectPickup(pk);
+            if (!myKind || pk.kind === myKind) {
+              if (state.mode !== 'ONLINE' || net.isHost) {
+                collectPickup(pk);
+              }
               state.pickups.splice(i, 1);
             }
           }
           return;
         }
 
-        // Allow Zombie player on phone to tap anywhere on columns 5..8 OR the right street to spawn
+        // Allow Zombie player on phone to tap anywhere in a row to spawn (gravestones require col >= 6)
         const col = Math.floor((x - state.layout.gridX) / state.layout.cellW);
         const row = Math.floor((y - state.layout.gridY) / state.layout.cellH);
-        if (state.selectedZombie && row >= 0 && row < ROWS && col >= 5) {
+        if (state.selectedZombie && row >= 0 && row < ROWS) {
+          if (state.selectedZombie === 'gravestone' && col < 6) {
+            addFloatingText(x, y, 'Надгробки ставляться справа!', '#e879f9', 15);
+            return;
+          }
           state.p2TargetRow = row;
-          const clampedCol = Math.min(8, Math.max(6, col));
-          trySpawnZombie(state.selectedZombie, row, clampedCol);
-          state.selectedZombie = null;
-          updateCardSelectionUI();
+          const spawnCol = (col >= 6 && col <= 8) ? col : null;
+          if (trySpawnZombie(state.selectedZombie, row, spawnCol)) {
+            state.selectedZombie = null;
+            updateCardSelectionUI();
+          }
           return;
         }
 
@@ -6266,6 +6306,97 @@ function startBgMusic() {
 ['pointerdown', 'keydown'].forEach(evt => {
   window.addEventListener(evt, startBgMusic, { once: true });
 });
+
+// =========================================================================
+    // ПРОСТИЙ ЧАТ КІМНАТИ (ONLINE / LOCAL)
+    // =========================================================================
+    const chatDrawer = document.getElementById('chatDrawer');
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const chatUnreadDot = document.getElementById('chatUnreadDot');
+    const chatToasts = document.getElementById('chatToasts');
+    let chatInitialized = false;
+
+    function toggleChatDrawer(forceState) {
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : chatDrawer.classList.contains('hidden');
+      chatDrawer.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        chatUnreadDot.classList.add('hidden');
+        chatToasts.innerHTML = '';
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+    }
+
+    function receiveChatMessage(senderSide, text, isSelf = false) {
+      const clean = String(text || '').trim().slice(0, 100);
+      if (!clean) return;
+
+      if (!chatInitialized) {
+        chatMessages.innerHTML = '';
+        chatInitialized = true;
+      }
+
+      const isPlants = senderSide === 'plants';
+      const label = isSelf ? 'Ви' : (isPlants ? '🌻 Рослини' : '🧟 Зомбі');
+      const labelColor = isPlants ? 'text-lime-400' : 'text-purple-300';
+
+      const row = document.createElement('div');
+      row.className = 'bg-black/40 px-2 py-1 rounded-lg break-words';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = `font-black ${labelColor} mr-1.5`;
+      nameSpan.textContent = `${label}:`;
+
+      const textSpan = document.createElement('span');
+      textSpan.className = 'text-amber-50';
+      textSpan.textContent = clean;
+
+      row.appendChild(nameSpan);
+      row.appendChild(textSpan);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      if (!isSelf) {
+        sfx.playTone(620, 840, 0.08, 'sine', 0.09);
+        if (chatDrawer.classList.contains('hidden')) {
+          chatUnreadDot.classList.remove('hidden');
+          const toast = document.createElement('div');
+          toast.className = 'bg-black/85 border border-amber-500/70 px-2.5 py-1 rounded-xl text-xs font-bold text-white shadow-lg';
+          toast.appendChild(nameSpan.cloneNode(true));
+          toast.appendChild(textSpan.cloneNode(true));
+          chatToasts.appendChild(toast);
+          setTimeout(() => toast.remove(), 4000);
+        }
+      }
+    }
+
+    function sendChatMessage(rawText) {
+      const clean = String(rawText || '').trim().slice(0, 100);
+      if (!clean) return;
+      const myRole = state.mode === 'ONLINE' ? net.mySide : 'plants';
+      receiveChatMessage(myRole, clean, true);
+      if (state.mode === 'ONLINE' && net.connected && net.conn) {
+        net.conn.send({ type: 'chat', sender: myRole, text: clean });
+      }
+    }
+
+    document.getElementById('chatToggleBtn').addEventListener('click', () => toggleChatDrawer());
+    document.getElementById('closeChatBtn').addEventListener('click', () => toggleChatDrawer(false));
+    const lobbyChatBtn = document.getElementById('lobbyChatBtn');
+    if (lobbyChatBtn) lobbyChatBtn.addEventListener('click', () => toggleChatDrawer());
+
+    document.getElementById('chatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      sendChatMessage(chatInput.value);
+      chatInput.value = '';
+    });
+
+    document.querySelectorAll('.quick-chat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sendChatMessage(btn.getAttribute('data-msg'));
+      });
+    });
+
     requestAnimationFrame(gameLoop);
   </script>
 </body>
